@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#17293e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Ranking" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" href="data:," />
+    <title>App de ranking de producción</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#edf1f6;
+        --surface:#ffffff;
+        --surface-2:#f1f5fa;
+        --ink:#17293e;
+        --ink-2:#41546b;
+        --muted:#71839a;
+        --line:#d3dde8;
+        --gold:#17457e;
+        --gold-soft:#dbe8f6;
+        --emerald:#2f6db3;
+        --emerald-soft:#dcebf8;
+        --red:#b03a30;
+        --red-soft:#f7e3e0;
+        --amber:#96690f;
+        --amber-soft:#f4ecd4;
+        --tear:#7fa6c9;
+        --shadow:0 10px 30px rgba(23,41,62,.10);
+        color-scheme: light;
+      }
+      
+      html{ -webkit-text-size-adjust:100%; }
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size:16px; line-height:1.45;
+      }
+      .serif{ font-family:"Source Serif 4", Georgia, serif; }
+      button{ font:inherit; cursor:pointer; }
+      input, select{ font:inherit; color:var(--ink); }
+      :focus-visible{ outline:3px solid var(--gold); outline-offset:2px; border-radius:6px; }
+
+      .wrap{ max-width:940px; margin:0 auto; padding:0 16px 110px; }
+      @media (min-width:760px){ .wrap{ padding-bottom:48px; } }
+
+      /* ---------- Login ---------- */
+      .login-shell{ min-height:100svh; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
+      .login-card{
+        width:100%; max-width:430px; background:var(--surface); border:1px solid var(--line);
+        border-radius:20px; box-shadow:var(--shadow); padding:28px 24px 24px;
+      }
+      .login-rule{ height:4px; border-radius:2px; background:linear-gradient(90deg, var(--gold) 0 34%, var(--emerald) 34% 100%); margin-bottom:20px; }
+      .login-card h1{ font-size:1.65rem; line-height:1.15; margin:0 0 6px; font-weight:700; }
+      .login-card .sub{ color:var(--ink-2); margin:0 0 20px; font-size:.95rem; }
+      .field{ margin-bottom:14px; }
+      .field label{ display:block; font-size:.82rem; font-weight:700; letter-spacing:.02em; margin-bottom:6px; color:var(--ink-2); }
+      .field input, .field select{
+        width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px;
+        background:var(--surface-2); min-height:48px;
+      }
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        border-radius:10px; border:1px solid transparent; padding:10px 16px;
+        font-weight:700; min-height:48px; text-decoration:none;
+      }
+      .btn-primary{ background:var(--ink); color:var(--bg); width:100%; }
+      
+      .btn-gold{ background:var(--gold); color:#fff8e6; }
+      
+      .btn-ghost{ background:transparent; border-color:var(--line); color:var(--ink); }
+      .btn-soft{ background:var(--surface-2); border-color:var(--line); color:var(--ink); }
+      .btn-danger-ghost{ background:transparent; border-color:var(--line); color:var(--red); }
+      .form-error{ display:none; background:var(--red-soft); color:var(--red); border-radius:10px; padding:10px 12px; font-size:.9rem; font-weight:600; margin-bottom:14px; }
+      .form-error.show{ display:block; }
+      .demo-box{ margin-top:22px; border-top:1px solid var(--line); padding-top:16px; }
+      .demo-box p{ margin:0 0 10px; font-size:.82rem; font-weight:700; color:var(--muted); letter-spacing:.03em; }
+      .demo-grid{ display:grid; gap:8px; }
+      .demo-grid button{ text-align:left; justify-content:flex-start; min-height:52px; }
+      .demo-grid small{ display:block; font-weight:500; color:var(--muted); }
+      .linklike{ background:none; border:none; color:var(--gold); font-weight:700; padding:8px 4px; min-height:44px; }
+      .hidden{ display:none !important; }
+
+      /* ---------- App frame ---------- */
+      .topbar{
+        position:sticky; top:0; z-index:30; background:var(--bg);
+        border-bottom:1px solid var(--line); padding:12px 0 10px; margin-bottom:18px;
+      }
+      .topbar-in{ display:flex; align-items:center; gap:12px; }
+      .who{ min-width:0; flex:1; }
+      .who .name{ font-weight:800; font-size:1.02rem; }
+      .who .meta{ font-size:.82rem; color:var(--muted); line-height:1.3; }
+      .role-chip{
+        flex:none; font-size:.72rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+        background:var(--gold-soft); color:var(--gold); border:1px solid var(--gold);
+        padding:5px 9px; border-radius:999px;
+      }
+      .logout{ flex:none; min-height:44px; padding:8px 12px; }
+
+      .tabs{
+        position:fixed; left:0; right:0; bottom:0; z-index:40;
+        background:var(--surface); border-top:1px solid var(--line);
+        display:flex; padding:6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
+      }
+      .tabs button{
+        flex:1; background:none; border:none; border-radius:10px; min-height:52px;
+        display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+        color:var(--muted); font-size:.72rem; font-weight:700;
+      }
+      .tabs button svg{ width:22px; height:22px; }
+      .tabs button[aria-selected="true"]{ color:var(--ink); background:var(--surface-2); }
+      .tabs button .dot{ width:6px; height:6px; border-radius:50%; background:var(--red); display:none; }
+      .tabs button .dot.on{ display:block; }
+      @media (min-width:760px){
+        .tabs{ position:static; border:1px solid var(--line); border-radius:12px; margin-bottom:20px; padding:6px; gap:4px; }
+        .tabs button{ flex-direction:row; gap:8px; font-size:.9rem; min-height:46px; }
+      }
+
+      .card{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:18px; margin-bottom:16px; }
+      .card h2{ margin:0 0 4px; font-size:1.12rem; }
+      .card .hint{ color:var(--muted); font-size:.88rem; margin:0 0 14px; }
+      .demo-flag{
+        display:inline-block; font-size:.72rem; font-weight:800; letter-spacing:.04em;
+        background:var(--amber-soft); color:var(--amber); border-radius:6px; padding:3px 8px; margin-bottom:10px;
+      }
+
+      .hero-num{ font-size:2.6rem; line-height:1; font-weight:700; }
+      .progress{ height:12px; border-radius:6px; background:var(--surface-2); border:1px solid var(--line); overflow:hidden; margin:12px 0 6px; }
+      .progress > div{ height:100%; background:linear-gradient(90deg, var(--emerald), var(--gold)); border-radius:6px; transition:width .5s ease; }
+      .progress-cap{ display:flex; justify-content:space-between; font-size:.82rem; color:var(--muted); }
+
+      .stat-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      @media (min-width:760px){ .stat-grid{ grid-template-columns:repeat(4,1fr); } }
+      .stat{ background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+      .stat .k{ font-size:.74rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+      .stat .v{ font-size:1.5rem; font-weight:700; margin-top:2px; }
+      .stat .s{ font-size:.8rem; color:var(--muted); }
+
+      .rank-pair{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+      .rank-box{ border:1px solid var(--line); border-radius:12px; padding:14px; background:var(--surface-2); text-align:left; }
+      .rank-box .k{ font-size:.76rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+      .rank-box .v{ font-size:2rem; font-weight:700; line-height:1.1; }
+      .rank-box .s{ font-size:.84rem; color:var(--ink-2); }
+
+      /* Report buttons */
+      .report-grid{ display:grid; gap:10px; }
+      @media (min-width:760px){ .report-grid{ grid-template-columns:repeat(3,1fr); } }
+      .report-btn{
+        border-radius:14px; border:1px solid var(--line); background:var(--surface-2);
+        padding:16px 14px; text-align:left; min-height:96px; display:flex; flex-direction:column; gap:4px;
+      }
+      .report-btn .t{ font-weight:800; font-size:1.02rem; }
+      .report-btn .d{ font-size:.85rem; color:var(--muted); font-weight:500; }
+      .report-btn.face-happy{ border-color:var(--gold); background:var(--gold-soft); }
+      .report-btn.face-zero{ border-color:var(--tear); }
+      .today-list{ margin:0; padding:0; list-style:none; }
+      .today-list li{ display:flex; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:.92rem; }
+      .today-list li:last-child{ border-bottom:none; }
+      .pill{ font-size:.72rem; font-weight:800; padding:3px 8px; border-radius:999px; white-space:nowrap; }
+      .pill-pend{ background:var(--amber-soft); color:var(--amber); }
+      .pill-ok{ background:var(--emerald-soft); color:var(--emerald); }
+      .pill-no{ background:var(--red-soft); color:var(--red); }
+
+      /* Tables */
+      .tbl-wrap{ overflow-x:auto; margin:0 -18px; padding:0 18px; }
+      table{ border-collapse:collapse; width:100%; font-size:.92rem; }
+      th{ text-align:left; font-size:.72rem; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); padding:8px 8px; border-bottom:2px solid var(--line); white-space:nowrap; }
+      td{ padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+      tr:last-child td{ border-bottom:none; }
+      td.num, th.num{ text-align:right; font-variant-numeric:tabular-nums; }
+      tr.me td{ background:var(--gold-soft); font-weight:700; }
+      tr.me td:first-child{ border-radius:8px 0 0 8px; }
+      tr.me td:last-child{ border-radius:0 8px 8px 0; }
+      .pos{ font-weight:800; width:2ch; }
+      .masked{ color:var(--muted); letter-spacing:.14em; }
+      .mini-bar{ height:7px; border-radius:4px; background:var(--surface-2); border:1px solid var(--line); min-width:74px; overflow:hidden; }
+      .mini-bar > div{ height:100%; background:var(--emerald); }
+      @media (max-width:640px){
+        table{ font-size:.85rem; }
+        th{ font-size:.64rem; letter-spacing:.02em; padding:8px 3px; }
+        td{ padding:8px 3px; }
+        .col-bar{ display:none; }
+        .col-conv{ display:none; }
+        .masked{ letter-spacing:.05em; }
+        td .btn{ min-height:40px; padding:6px 10px; font-size:.84rem; }
+        .mini-bar{ min-width:56px; }
+      }
+      .online-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--line); margin-right:6px; vertical-align:1px; }
+      .online-dot.on{ background:var(--emerald); }
+
+      .seg{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+      .seg button{
+        border:1px solid var(--line); background:var(--surface-2); color:var(--ink-2);
+        border-radius:999px; padding:8px 14px; font-weight:700; font-size:.86rem; min-height:40px;
+      }
+      .seg button[aria-pressed="true"]{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+      
+
+      .row-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+      .row-actions .btn{ min-height:44px; padding:8px 14px; font-size:.9rem; }
+      .val-item{ border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:10px; background:var(--surface-2); }
+      .val-item .who-line{ font-weight:700; }
+      .val-item .what{ color:var(--ink-2); font-size:.92rem; margin:2px 0 10px; }
+      .edit-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 0; }
+      .edit-grid .field{ margin:0; }
+      .cell-actions{ display:flex; flex-direction:column; gap:6px; min-width:118px; }
+      .cell-actions .btn{ min-height:40px; padding:6px 10px; font-size:.84rem; }
+      tr.confirm-row td{ background:var(--red-soft); }
+      .add-form{ border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:14px; background:var(--surface-2); }
+      .add-form .edit-grid{ margin:0 0 12px; }
+      .log-list{ margin:0; padding:0; list-style:none; font-size:.9rem; }
+      .log-list li{ padding:9px 0; border-bottom:1px solid var(--line); }
+      .log-list li:last-child{ border-bottom:none; }
+      .empty{ color:var(--muted); font-size:.92rem; padding:8px 0; }
+      select.store-pick{ width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-2); min-height:48px; margin-bottom:14px; }
+
+      /* ---------- Face overlay ---------- */
+      .face-overlay{
+        position:fixed; inset:0; z-index:80; display:none; align-items:center; justify-content:center;
+        background:rgba(9,18,30,.55); padding:20px;
+      }
+      .face-overlay.show{ display:flex; }
+      .face-card{
+        background:var(--surface); border-radius:22px; padding:28px 24px 22px; max-width:360px; width:100%;
+        text-align:center; box-shadow:var(--shadow); border:1px solid var(--line);
+      }
+      .face-card svg{ width:150px; height:150px; }
+      .face-card h3{ margin:12px 0 4px; font-size:1.3rem; }
+      .face-card p{ margin:0 0 16px; color:var(--ink-2); font-size:.95rem; }
+      .face-card .btn{ width:100%; }
+      .bounce{ animation:bounce .7s ease; transform-origin:50% 90%; }
+      @keyframes bounce{ 0%{transform:scale(.6)} 55%{transform:scale(1.12)} 100%{transform:scale(1)} }
+      .tear{ animation:tearfall 1.1s ease-in infinite; }
+      .tear2{ animation:tearfall 1.1s ease-in .45s infinite; }
+      @keyframes tearfall{ 0%{ transform:translateY(0); opacity:0 } 25%{ opacity:1 } 100%{ transform:translateY(16px); opacity:0 } }
+      .shake{ animation:shake 1.6s ease-in-out infinite; transform-origin:50% 40%; }
+      @keyframes shake{ 0%,100%{transform:rotate(0)} 25%{transform:rotate(-2.4deg)} 75%{transform:rotate(2.4deg)} }
+      @media (prefers-reduced-motion: reduce){
+        .bounce,.tear,.tear2,.shake{ animation:none; }
+        .progress > div{ transition:none; }
+      }
+      footer.note{ color:var(--muted); font-size:.82rem; text-align:center; padding:10px 0 0; }
+    </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>.bdg{display:inline-block;padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:700;color:#fff;white-space:nowrap}
+#capCanvas{width:100%;max-width:220px;height:56px;border:1px solid var(--line,#ccc);border-radius:8px;background:#f3f6fa;display:block;margin-bottom:6px}
+tr.hid td{color:var(--muted,#777)}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+  <body>
+
+    <!-- ================= LOGIN ================= -->
+    <div id="loginView" class="login-shell">
+      <div class="login-card">
+        <div class="login-rule" aria-hidden="true"></div>
+        <span class="demo-flag">ZONA XALAPA 2 · PLANTILLA CARGADA</span>
+        <h1 class="serif">Ranking de producción</h1>
+        <p class="sub">Zona Xalapa 2 · 11 sucursales. Entra con tu número de empleado (8 dígitos) y tu contraseña. Si es tu primera vez, escribe tu número y crea una contraseña: te pedimos tus datos y tu gerente autoriza tu acceso.</p>
+
+        <div id="loginError" class="form-error" role="alert"></div>
+
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginNum">Número de empleado (usuario)</label>
+            <input id="loginNum" inputmode="numeric" autocomplete="username" placeholder="8 dígitos" maxlength="8" required />
+          </div>
+          <div class="field">
+            <label for="loginPass">Contraseña</label>
+            <input id="loginPass" type="password" autocomplete="current-password" placeholder="Primera vez: crea tu contraseña" required />
+          </div>
+          <div class="field"><label for="capIn">Verificación: escribe los caracteres de la imagen</label>
+            <canvas id="capCanvas" width="220" height="56" aria-label="Captcha"></canvas>
+            <input id="capIn" autocomplete="off" autocapitalize="characters" maxlength="5" placeholder="5 caracteres" />
+            <button class="linklike" type="button" id="capNew">Cambiar imagen</button></div>
+          <button class="btn btn-primary" type="submit">Entrar</button>
+        </form>
+
+        <p id="syncState" class="hint" style="margin:8px 0;"></p>
+        <button class="linklike" type="button" id="forgotBtn">¿Olvidaste tu contraseña?</button>
+        <div id="forgotBox" class="hidden"><div class="field"><label for="fgNum">Número de empleado (opcional)</label><input id="fgNum" inputmode="numeric" maxlength="8" /></div>
+          <div class="field"><label for="fgMail">Correo registrado</label><input id="fgMail" type="email" autocomplete="email" /></div>
+          <button class="btn btn-gold" type="button" id="fgSend">Solicitar restablecimiento</button></div>
+        <p class="hint" style="margin-top:4px;">Solo el gerente de tu sucursal o el gerente de zona puede autorizar, corregir o eliminar datos.</p>
+
+        </div>
+    </div>
+
+    <!-- ================= CAPTURA INICIAL DE DATOS ================= -->
+    <div id="captureView" class="login-shell hidden">
+      <div class="login-card">
+        <div class="login-rule" aria-hidden="true"></div>
+        <span class="demo-flag">REGISTRO · ESPERA AUTORIZACIÓN DE TU GERENTE</span>
+        <h1 class="serif">Registra tus datos</h1>
+        <p class="sub">Entraste con tu número de empleado. Escribe tu nombre completo y revisa tus datos personales: quedan registrados tal como los dejes. De ahí en adelante, cualquier cambio o corrección lo aprueba únicamente el gerente de tu sucursal o el gerente de zona, Ignacio.</p>
+
+        <div id="captureError" class="form-error" role="alert"></div>
+
+        <form id="captureForm" novalidate>
+          <div class="field">
+            <label for="capName">Nombre completo (nombre y apellidos)</label>
+            <input id="capName" autocomplete="name" placeholder="Tu nombre completo" required />
+          </div>
+          <div class="field">
+            <label for="capStore">Sucursal</label>
+            <select id="capStore"></select>
+          </div>
+          <div class="field">
+            <label for="capPuesto">Puesto</label>
+            <select id="capPuesto"></select>
+          </div>
+          <div class="field"><label for="capEmail">Correo electrónico (para restablecer tu contraseña)</label><input id="capEmail" type="email" autocomplete="email" placeholder="correo@ejemplo.com" /></div>
+          <button class="btn btn-primary" type="submit">Enviar mi registro</button>
+          <button class="linklike" type="button" id="capBack">Volver</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ================= APP ================= -->
+    <div id="appView" class="hidden">
+      <div class="wrap">
+        <div class="topbar">
+          <div class="topbar-in">
+            <div class="who">
+              <div class="name" id="whoName">—</div>
+              <div class="meta" id="whoMeta">—</div>
+            </div>
+            <span class="role-chip" id="whoRole">—</span>
+            <button class="btn btn-ghost logout" id="logoutBtn" type="button">Salir</button>
+          </div>
+        </div>
+
+        <nav class="tabs" id="tabs" aria-label="Secciones"></nav>
+
+        <main id="viewRoot"></main>
+
+        <footer class="note">Los reportes quedan en espera hasta que tu gerente los valida. Las cifras de cada colaborador arrancan en cero y se mueven con sus reportes validados. Los datos personales, una vez capturados, solo cambian con aprobación del gerente de la sucursal o del gerente de zona.</footer>
+      </div>
+    </div>
+
+    <!-- ================= FACE OVERLAY ================= -->
+    <div id="faceOverlay" class="face-overlay" role="dialog" aria-modal="true" aria-labelledby="faceTitle">
+      <div class="face-card">
+        <div id="faceArt"></div>
+        <h3 id="faceTitle" class="serif">—</h3>
+        <p id="faceMsg">—</p>
+        <button class="btn btn-primary" id="faceClose" type="button">Entendido</button>
+      </div>
+    </div>
+
+    <script>
+    (function(){
+      "use strict";
+
+      /* ============ Plantilla real · Zona Xalapa 2 (11 sucursales) ============ */
+      var PUESTOS = ["Asesor", "CM", "CP", "CA", "Afore", "Clientes N"];
+      var METAS = { "Asesor": 22, "CM": 9, "CP": 9, "CA": 9, "Afore": 9, "Clientes N": 22 };
+      var STORE_NAMES = ["Sucursal 377","Sucursal 427","Sucursal 622","Sucursal 729","Sucursal 955","Sucursal 1086","Sucursal 1210","Sucursal 1371","Sucursal 1497","Sucursal 6719","Sucursal 6751"];
+      var STORE_NPS = [66.7, 71.2, 58.4, 74.9, 63.1, 69.8, 55.6, 77.3, 61.9, 72.5, 59.7];
+      var STORE_EXTRA_COLOC = [14, 9, 6, 17, 8, 11, 5, 19, 7, 13, 6];
+
+      /* Plantilla de la zona: [índice de sucursal, nombre, puesto].
+         Del monitoreo solo se tomaron nombre, sucursal y puesto; las cifras
+         de cada colaborador arrancan en cero y se mueven con sus reportes. */
+      var ROSTER = [[0, "Sarai", "CP", 1, 9], [0, "Eduardo", "CM", 1, 9], [2, "Vania", "CM", 1, 9], [9, "Vanessa", "CP", 1, 9], [0, "Christian", "CM", 2, 9], [2, "Paula", "CM", 2, 9], [3, "Ritt", "CA", 2, 9], [5, "Ernesto", "CP", 2, 9], [1, "Carlos", "Asesor", 3, 22], [2, "Rosa", "CA", 3, 9], [2, "Diana", "CA", 3, 9], [2, "Manuel", "CM", 3, 9], [3, "Erika", "Asesor", 3, 22], [5, "Jazmin", "CM", 3, 9], [8, "Ceci", "CA", 3, 9], [8, "Diego", "CA", 3, 9], [0, "Victor", "CA", 4, 9], [0, "Ariana", "CA", 4, 9], [0, "Hector", "Afore", 4, 9], [1, "Cristian", "CA", 4, 9], [1, "Guadalupe", "CA", 4, 8], [3, "Jorge", "CP", 4, 9], [5, "Ana", "CM", 4, 9], [5, "Lourdes", "CA", 4, 9], [5, "Elizabeth R", "CA", 4, 9], [5, "Elizabeth G", "CA", 4, 9], [5, "Gisela", "CA", 4, 9], [7, "Maritza", "Asesor", 4, 22], [9, "Adriel", "Asesor", 4, 22], [10, "Lizbeth", "CP", 4, 9], [10, "Paola", "CA", 4, 9], [0, "Andres", "Afore", 5, 9], [1, "Estrella", "Afore", 5, 9], [1, "Diana Laura", "Asesor", 5, 22], [2, "Maricruz", "Asesor", 5, 22], [2, "Angeles", "CP", 5, 9], [2, "Guadalupe", "Asesor", 5, 22], [3, "Malu", "Asesor", 5, 9], [5, "Isaac", "CM", 5, 9], [6, "Isai", "CM", 5, 9], [6, "Angela", "CM", 5, 9], [7, "Carlos", "CA", 5, 9], [8, "Martin", "CM", 5, 9], [8, "Rosario", "CM", 5, 9], [8, "Concepcion", "CP", 5, 9], [9, "Sofia", "CM", 5, 9], [10, "Karla", "CA", 5, 9], [10, "Cinthya", "CA", 5, 9], [10, "Joscelinne", "Asesor", 5, 22], [0, "Eduardo", "Asesor", 6, 22], [1, "Itzel", "Asesor", 6, 22], [3, "Ana", "CM", 6, 9], [3, "Alicia", "CA", 6, 9], [5, "Ivan", "Afore", 6, 9], [6, "Daniel", "CM", 6, 9], [7, "Alexa", "CP", 6, 9], [7, "Mayra", "CM", 6, 9], [8, "Annell", "CM", 6, 9], [9, "Gabriela", "CM", 6, 9], [10, "Jorge", "CM", 6, 9], [10, "Laura", "CM", 6, 9], [0, "Marlen", "Asesor", 7, 22], [1, "Citalli", "Afore", 7, 9], [3, "Gebim", "Asesor", 7, 22], [3, "Roxana", "CM", 7, 9], [3, "Arturo", "CM", 7, 9], [4, "Miguel", "CA", 7, 9], [6, "Angel", "CP", 7, 9], [7, "Jair", "CM", 7, 9], [8, "Efrain", "CM", 7, 15], [9, "Yessica", "Asesor", 7, 22], [10, "Rosa", "CM", 7, 9], [0, "Yisel", "CA", 8, 9], [0, "Michelle", "CM", 8, 9], [0, "Kianna", "CM", 8, 9], [1, "Rocio", "CP", 8, 9], [1, "Elizabeth", "CA", 8, 9], [1, "Yazmin", "CA", 8, 9], [1, "Alejandro", "CA", 8, 9], [3, "Uribel", "CA", 8, 9], [4, "Geraldine", "CA", 8, 9], [5, "Lizzete", "CM", 8, 9], [7, "Emmanuel", "CM", 8, 9], [7, "Isaac", "Asesor", 8, 22], [7, "Cinay", "CM", 8, 9], [10, "Daniel", "Asesor", 8, 22], [0, "Oswaldo", "CA", 9, 9], [0, "Arturo", "CA", 9, 9], [0, "Sharid", "CA", 9, 9], [1, "Diana", "CM", 9, 9], [1, "Jaqueline", "CM", 9, 9], [1, "Annel", "CA", 9, 9], [1, "Ernesto", "CM", 9, 9], [1, "Mario", "CA", 9, 9], [1, "Miriam", "CA", 9, 9], [2, "Gerardo", "Asesor", 9, 22], [2, "Adriana", "CA", 9, 9], [4, "Alejandro", "CA", 9, 9], [6, "Eduardo", "Asesor", 9, 22], [6, "Jorge", "CA", 9, 9], [6, "Elisa", "CA", 9, 9], [6, "Dana", "CA", 9, 9], [6, "Litzy", "CA", 9, 9], [6, "Andrea", "Afore", 9, 9], [6, "Jair", "CM", 9, 9], [6, "Cinthya", "Asesor", 9, 22], [6, "Leonardo", "Asesor", 9, 22], [7, "Edith", "CA", 9, 9], [7, "Vanessa", "CA", 9, 9], [7, "Jennifer", "Afore", 9, 9], [8, "Erika", "Asesor", 9, 22], [10, "Jennifer", "Asesor", 9, 22], [1, "Brenda", "Afore", 10, 9], [7, "Uriel", "Asesor", 10, 22], [0, "Jose Angel", "Asesor", 11, 22], [1, "Fernando", "Asesor", 11, 22], [5, "Addi", "Asesor", 11, 17], [6, "Ashley", "Asesor", 11, 22], [0, "Lesli", "Afore", 12, 9], [0, "Monserrat", "Asesor", 12, 22], [0, "Leonel", "Asesor", 12, 22], [8, "Paola", "Asesor", 12, 22], [8, "Cristabel", "Asesor", 12, 22], [7, "Alexis", "Asesor", 13, 22], [1, "Jennifer", "Asesor", 14, 22], [5, "Ingrid", "Asesor", 14, 22], [7, "Abimael", "Asesor", 14, 22], [0, "Rosario", "CM", 16, 9], [0, "Berenice", "Asesor", 16, 22], [0, "Isaac", "Asesor", 17, 22], [9, "Citlalli", "Asesor", 17, 22], [1, "Rafael", "Asesor", 18, 22], [1, "Juan Antonio", "Asesor", 19, 22], [4, "Gabriel", "Clientes N", 19, 22], [5, "Adaly", "Asesor", 19, 22]];
+
+      /* ===== CONFIGURACIÓN: cambia aquí los números de 8 dígitos de gerencia ===== */
+      var MANAGERS_CFG = [
+        ["90000001","Elizabeth",0],["90000002","Celio",1],["90000003","Patricia",2],["90000004","Marcelo Parizot",3],
+        ["90000005","Emmanuel",4],["90000006","Teresa",5],["90000007","Jesús",6],["90000008","Herlinda",7],
+        ["90000009","Javier",8],["90000010","Maryeth",10]
+      ];
+      var ZONA_CFG = [["97401617","Ignacio Lira Fernández"],["90000101","Administrador (editar nombre)"]];
+      var employees = [], nextId = 1001;
+      ROSTER.forEach(function(r){
+        employees.push({ id: newId(), num: "", name: r[1], store: r[0], puesto: r[2], meta: r[4],
+          solicitudes: 0, efectivos: r[3], role: "colaborador", online: false, reportedToday: false, captured: false, autorizado: false });
+      });
+      var managers = MANAGERS_CFG.map(function(m, i){
+        return { id: 9001 + i, num: m[0], name: m[1], store: m[2], puesto: "Gerente financiero", role: "gerente", meta: 6, solicitudes: 0, efectivos: ({0:1,1:1,8:3,10:1})[m[2]] || 0, online: true, reportedToday: true, captured: true, autorizado: true };
+      });
+      ZONA_CFG.forEach(function(z, i){
+        managers.push({ id: 9100 + i, num: z[0], name: z[1], store: -1, puesto: "Gerente de zona", role: "zona", meta: 0, solicitudes: 0, efectivos: 0, online: true, reportedToday: true, captured: true, autorizado: true });
+      });
+      var everyone = employees.concat(managers);
+      function byNum(n){ for (var i = 0; i < everyone.length; i++) if (everyone[i].num === n) return everyone[i]; return null; }
+      var passwords = {}; /* solo en memoria, durante la sesión */
+      var reports = [];
+      var nextReportId = 1;
+      var corrections = [];
+      var profileRequests = []; /* cambios de datos personales en espera de aprobación */
+      var nextProfileReqId = 1;
+
+      var session = null; /* persona actual */
+      var SUPABASE_URL = "https://bukaihdljlfpkakpqmoh.supabase.co", SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1a2FpaGRsamxmcGtha3BxbW9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NjEzMDQsImV4cCI6MjExMTIzNzMwNH0.QWU1nj0AlEj0gXo_AjnFHtyYXfQzTcI6_CLVRnaJvXg";
+      var sb = (window.supabase && /^https:/.test(SUPABASE_URL)) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+      var sbMe = null, sbUid = null, sbBusy = false, sbAgain = false, sbChan = null, sbT = null, storeTotals = {}, sbSynced = { people: {}, app_reports: {}, app_requests: {}, app_log: {} };
+      function rowToObj(r){ return { id: Number(r.id), num: r.num || "", name: r.name, store: r.store, puesto: r.puesto, role: r.role, autorizado: r.autorizado, meta: r.meta, solicitudes: r.solicitudes, efectivos: r.efectivos, email: r.email || "", captured: true, online: false, reportedToday: false }; }
+      function personRow(p){ return { id: p.id, num: p.num || null, name: p.name, store: p.store, puesto: p.puesto, role: p.role, autorizado: !!p.autorizado, meta: p.meta, solicitudes: p.solicitudes, efectivos: p.efectivos, email: p.email || null }; }
+      async function jt(tbl){ var d = (await sb.from(tbl).select("data").limit(5000)).data || []; var arr = d.map(function(x){ return x.data; }); sbSynced[tbl] = {}; arr.forEach(function(it){ sbSynced[tbl][it.id] = JSON.stringify(it); }); return arr; }
+      async function loadAll(){
+        var t = await sb.rpc("store_totals"); storeTotals = {};
+        (t.data || []).forEach(function(x){ storeTotals[x.store] = { n: x.n, sol: x.sol, efe: x.efe, meta: x.meta }; });
+        var mine = (await sb.from("people").select("*").eq("auth_id", sbUid).single()).data; sbMe = mine;
+        sbSynced.people = {};
+        if (mine.role === "colaborador"){
+          var zo = (await sb.rpc("zone_order")).data || [];
+          employees = zo.map(function(z){ if (z.is_me){ var o = rowToObj(mine); o.rk = z.pos; return o; } return { id: -z.pos, hidden: true, store: z.store, rk: z.pos, name: "", puesto: "", num: "", role: "colaborador", meta: 1, solicitudes: 0, efectivos: 0 }; });
+          managers = [];
+        } else {
+          var rows = (await sb.from("people").select("*").limit(5000)).data || [];
+          employees = rows.filter(function(r){ return r.role === "colaborador"; }).map(rowToObj);
+          managers = rows.filter(function(r){ return r.role !== "colaborador"; }).map(rowToObj);
+          employees.concat(managers).forEach(function(p){ sbSynced.people[p.id] = JSON.stringify(personRow(p)); });
+        }
+        everyone = employees.concat(managers);
+        reports = await jt("app_reports"); profileRequests = await jt("app_requests"); corrections = mine.role === "colaborador" ? [] : await jt("app_log");
+      }
+      async function pushJ(tbl, arr, mk){
+        var seen = {}, rows = [];
+        arr.forEach(function(it){ if (!it.id) it.id = newId(); seen[it.id] = 1; var j = JSON.stringify(it); if (sbSynced[tbl][it.id] !== j){ rows.push(mk(it)); sbSynced[tbl][it.id] = j; } });
+        if (rows.length){ var r = await sb.from(tbl).upsert(rows); if (r.error) throw r.error; }
+        var gone = Object.keys(sbSynced[tbl]).filter(function(i){ return !seen[i]; });
+        if (gone.length && sbMe.role !== "colaborador"){ await sb.from(tbl).delete().in("id", gone); gone.forEach(function(i){ delete sbSynced[tbl][i]; }); }
+      }
+      async function pushAll(){
+        if (sbBusy) { sbAgain = true; return; }
+        sbBusy = true;
+        try {
+          if (sbMe.role !== "colaborador"){
+            var rows = [], seen = {};
+            employees.concat(managers).forEach(function(p){ seen[p.id] = 1; var r = personRow(p), j = JSON.stringify(r); if (sbSynced.people[p.id] !== j){ rows.push(r); sbSynced.people[p.id] = j; } });
+            if (rows.length){ var u = await sb.from("people").upsert(rows); if (u.error) throw u.error; }
+            var gone = Object.keys(sbSynced.people).filter(function(i){ return !seen[i]; });
+            if (gone.length){ await sb.from("people").delete().in("id", gone); gone.forEach(function(i){ delete sbSynced.people[i]; }); }
+          }
+          var mkE = function(it){ var e = byId(it.empId); return { id: it.id, emp_id: it.empId, store: e ? e.store : sbMe.store, data: it }; };
+          await pushJ("app_reports", reports, mkE); await pushJ("app_requests", profileRequests, mkE);
+          if (sbMe.role !== "colaborador") await pushJ("app_log", corrections, function(it){ return { id: it.id, store: sbMe.role === "zona" ? -1 : sbMe.store, data: it }; });
+          setSync(true);
+        } catch (e) { console.error(e); setSync(false); }
+        sbBusy = false; if (sbAgain){ sbAgain = false; pushAll(); }
+      }
+      async function refreshAll(){
+        if (!sbMe || sbBusy) return; applyingRemote = true;
+        try { await loadAll(); if (session){ session = byId(session.id) || session; if (!$("appView").classList.contains("hidden")) renderApp(); } } catch (e) {}
+        applyingRemote = false;
+      }
+      function subscribeRT(){ if (sbChan) return; sbChan = sb.channel("rk").on("postgres_changes", { event: "*", schema: "public" }, function(){ clearTimeout(sbT); sbT = setTimeout(refreshAll, 1200); }).subscribe(); }
+      var peopleDoc = null, peopleReady = false, peopleExists = false, synced = {};
+      function newId(){ return Date.now() * 10 + Math.floor(Math.random() * 10); }
+      var KEY = "ranking_prod_xalapa2_v2", dbDoc = null, lastT = 0, applyingRemote = false, regNum = null, regPass = null;
+      function snap(){ return { employees: employees, managers: managers, reports: reports, corrections: corrections, profileRequests: profileRequests, nextId: nextId, nextReportId: nextReportId, nextProfileReqId: nextProfileReqId, passwords: passwords, t: Date.now() }; }
+      function applySnap(s, light){
+        if (!s || !s.employees) return;
+        reports = s.reports || []; corrections = s.corrections || []; profileRequests = s.profileRequests || [];
+        nextReportId = s.nextReportId || nextReportId; nextProfileReqId = s.nextProfileReqId || nextProfileReqId;
+        if (!light){
+          employees = s.employees; if (s.managers) managers = s.managers; managers.forEach(function(m){ if (m.id === 9100 && m.num === "90000100") m.num = "97401617"; });
+          nextId = s.nextId || nextId; passwords = s.passwords || {}; everyone = employees.concat(managers);
+        }
+        lastT = s.t || 0;
+      }
+      function persist(){ if (sb && sbMe && !applyingRemote) pushAll(); }
+      function hash(s){
+        if (!(window.crypto && crypto.subtle)) return Promise.resolve("p:" + s);
+        return crypto.subtle.digest("SHA-256", new TextEncoder().encode("rk|" + s)).then(function(b){
+          return Array.prototype.map.call(new Uint8Array(b), function(x){ return ("0" + x.toString(16)).slice(-2); }).join("");
+        });
+      }
+      
+
+      
+      var currentTab = "inicio";
+      var ligaCat = "general";
+      var rankScope = "general";
+      var zonaStore = 0;
+      var editingId = null;
+      var addingPerson = false;
+      var personEditId = null;
+      var confirmDeleteId = null;
+
+      /* ============ Utilidades ============ */
+      function $(id){ return document.getElementById(id); }
+      function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+      function pct(e){ return e.meta > 0 ? Math.round(e.efectivos / e.meta * 100) : 0; }
+      function conv(e){ return e.solicitudes > 0 ? Math.round(e.efectivos / e.solicitudes * 100) : 0; }
+      function byId(id){ for (var i = 0; i < everyone.length; i++) if (everyone[i].id === id) return everyone[i]; return null; }
+      function nowTime(){ return new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }); }
+      function ranked(list){
+        return list.slice().sort(function(a, b){ if (a.rk != null && b.rk != null) return a.rk - b.rk; return pct(b) - pct(a) || b.efectivos - a.efectivos; });
+      }
+      function myRank(me){
+        var all = ranked(employees);
+        var mine = all.filter(function(e){ return e.store === me.store; });
+        return {
+          general: all.indexOf(me) + 1, generalTotal: all.length,
+          store: mine.indexOf(me) + 1, storeTotal: mine.length
+        };
+      }
+      function storeAgg(si){
+        var t = storeTotals[si] || { n: 0, sol: 0, efe: 0, meta: 0 };
+        return { store: si, name: STORE_NAMES[si], team: t.n, solicitudes: t.sol, efectivos: t.efe, meta: t.meta, colocacion: 0, avance: t.meta > 0 ? Math.round(t.efe / t.meta * 100) : 0, nps: 0 };
+      }
+      function storeAggOld(si){
+        var team = employees.filter(function(e){ return e.store === si; });
+        var sol = 0, efe = 0, meta = 0;
+        team.forEach(function(e){ sol += e.solicitudes; efe += e.efectivos; meta += e.meta; });
+        return { store: si, name: STORE_NAMES[si], team: team.length, solicitudes: sol, efectivos: efe, meta: meta,
+                 colocacion: efe + STORE_EXTRA_COLOC[si], avance: meta > 0 ? Math.round(efe / meta * 100) : 0,
+                 nps: STORE_NPS[si] };
+      }
+      function ligaRows(cat){
+        var rows = STORE_NAMES.map(function(_, si){ return storeAgg(si); });
+        var key = "avance";
+        rows.sort(function(a, b){ return b[key] - a[key]; });
+        return rows;
+      }
+      function typeLabel(t){ return { efectivo: "Cliente nuevo (efectivo)", solicitud: "Solicitud registrada", cero: "Reporte en cero" }[t]; }
+
+      /* ============ Caritas (SVG) ============ */
+      function happyFace(){
+        return '<svg viewBox="0 0 120 120" class="bounce" role="img" aria-label="Carita feliz">' +
+          '<circle cx="60" cy="60" r="52" fill="#f2c14e" stroke="#a07d1c" stroke-width="3"/>' +
+          '<circle cx="42" cy="52" r="5.5" fill="#17293e"/><circle cx="78" cy="52" r="5.5" fill="#17293e"/>' +
+          '<path d="M38 74 Q60 94 82 74" fill="none" stroke="#17293e" stroke-width="5" stroke-linecap="round"/>' +
+          '<circle cx="30" cy="68" r="6" fill="#e8907c" opacity=".65"/><circle cx="90" cy="68" r="6" fill="#e8907c" opacity=".65"/>' +
+          '<path d="M40 40 Q46 34 52 40" fill="none" stroke="#17293e" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M68 40 Q74 34 80 40" fill="none" stroke="#17293e" stroke-width="4" stroke-linecap="round"/></svg>';
+      }
+      function sadFace(){
+        return '<svg viewBox="0 0 120 120" class="shake" role="img" aria-label="Carita triste llorando">' +
+          '<circle cx="60" cy="60" r="52" fill="#b9c9d8" stroke="#5b7a99" stroke-width="3"/>' +
+          '<circle cx="42" cy="54" r="5.5" fill="#22303c"/><circle cx="78" cy="54" r="5.5" fill="#22303c"/>' +
+          '<path d="M40 88 Q60 72 80 88" fill="none" stroke="#22303c" stroke-width="5" stroke-linecap="round"/>' +
+          '<path d="M34 44 L50 50" stroke="#22303c" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M86 44 L70 50" stroke="#22303c" stroke-width="4" stroke-linecap="round"/>' +
+          '<path class="tear" d="M42 62 q-6 10 0 14 q6 -4 0 -14" fill="#5b93c4"/>' +
+          '<path class="tear2" d="M78 62 q-6 10 0 14 q6 -4 0 -14" fill="#5b93c4"/></svg>';
+      }
+      function neutralFace(){
+        return '<svg viewBox="0 0 120 120" class="bounce" role="img" aria-label="Carita serena">' +
+          '<circle cx="60" cy="60" r="52" fill="#dbe8f6" stroke="#17457e" stroke-width="3"/>' +
+          '<circle cx="42" cy="52" r="5.5" fill="#17293e"/><circle cx="78" cy="52" r="5.5" fill="#17293e"/>' +
+          '<path d="M42 78 Q60 86 78 78" fill="none" stroke="#17293e" stroke-width="5" stroke-linecap="round"/></svg>';
+      }
+      var faceTimer = null;
+      function showFace(kind, title, msg){
+        $("faceArt").innerHTML = kind === "happy" ? happyFace() : kind === "sad" ? sadFace() : neutralFace();
+        $("faceTitle").textContent = title;
+        $("faceMsg").textContent = msg;
+        $("faceOverlay").classList.add("show");
+        if (faceTimer) clearTimeout(faceTimer);
+        faceTimer = setTimeout(hideFace, 6000);
+        $("faceClose").focus();
+      }
+      function hideFace(){ $("faceOverlay").classList.remove("show"); if (faceTimer) clearTimeout(faceTimer); }
+      $("faceClose").addEventListener("click", hideFace);
+      $("faceOverlay").addEventListener("click", function(ev){ if (ev.target === $("faceOverlay")) hideFace(); });
+
+      /* ============ Login / registro ============ */
+      var capStore = $("capStore"), capPuesto = $("capPuesto");
+      STORE_NAMES.forEach(function(n, i){ var o = document.createElement("option"); o.value = i; o.textContent = n; capStore.appendChild(o); });
+      PUESTOS.forEach(function(p){ var o = document.createElement("option"); o.value = p; o.textContent = p + " · meta " + METAS[p] + " clientes nuevos"; capPuesto.appendChild(o); }); var og = document.createElement("option"); og.value = "Gerente financiero"; og.textContent = "Gerente financiero"; capPuesto.appendChild(og);
+
+      function loginError(msg){ var e = $("loginError"); e.textContent = msg; e.classList.add("show"); }
+      function startSession(person){
+        session = person; currentTab = "inicio"; editingId = null;
+        $("loginView").classList.add("hidden");
+        $("loginError").classList.remove("show");
+        if (person.role === "colaborador" && !person.captured){ showCapture(person); window.scrollTo(0, 0); return; }
+        $("appView").classList.remove("hidden");
+        renderApp();
+        window.scrollTo(0, 0);
+      }
+      function showCapture(person){
+        $("capName").value = person.name;
+        capStore.value = person.store;
+        capPuesto.value = person.puesto;
+        $("captureError").classList.remove("show");
+        $("captureView").classList.remove("hidden");
+      }
+      function captureError(msg){ var e = $("captureError"); e.textContent = msg; e.classList.add("show"); }
+      $("captureForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        if (regNum) { registerSb(); return; }
+        var name = $("capName").value.trim().replace(/\s+/g, " ");
+        if (name.split(" ").length < 2) { captureError("Escribe tu nombre completo: nombre y apellidos."); return; }
+        if (regNum) {
+          if (byNum(regNum)) { captureError("Ese número ya está registrado."); return; }
+          var em = ($("capEmail").value || "").trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { captureError("Escribe un correo electrónico válido."); return; }
+          var st = parseInt(capStore.value, 10), pu = capPuesto.value;
+          var norm = function(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(" ")[0]; };
+          var slot = employees.filter(function(e){ return !e.num && e.store === st && e.puesto === pu && norm(e.name) === norm(name); })[0];
+          var p = slot || { id: nextId++, num: "", store: st, puesto: pu, meta: METAS[pu], solicitudes: 0, efectivos: 0, role: "colaborador", online: false, reportedToday: false };
+          p.u = Date.now(); p.num = regNum; p.email = em; p.name = name; p.captured = true; p.autorizado = false;
+          if (!slot) { employees.push(p); everyone.push(p); }
+          hash(regNum + "|" + regPass).then(function(hh){
+            passwords[p.id] = hh; regNum = null; regPass = null;
+            session = { name: name }; logChange("Registro nuevo: " + name + " · " + pu + " · " + STORE_NAMES[st] + " · No. " + p.num + (slot ? " (ligado a la plantilla)" : " (alta nueva)")); session = null;
+            persist(); $("captureView").classList.add("hidden"); $("loginView").classList.remove("hidden");
+            loginError("Registro enviado. Tu gerente debe autorizar tu acceso; después entra con tu número y contraseña.");
+          });
+          return;
+        }
+        var person = session;
+        if (!person) return;
+        var puesto = capPuesto.value;
+        var store = parseInt(capStore.value, 10);
+        person.name = name;
+        person.puesto = puesto; person.meta = METAS[puesto];
+        person.store = store;
+        person.captured = true;
+        logChange("Captura inicial de datos: " + name + " confirmó su nombre completo · " + puesto + " · " + STORE_NAMES[store]);
+        $("captureView").classList.add("hidden");
+        $("appView").classList.remove("hidden");
+        renderApp();
+        window.scrollTo(0, 0);
+        showFace("neutral", "Datos capturados", "Quedaste registrado como " + name + ". De aquí en adelante, cualquier cambio en tus datos personales lo aprueba tu gerente de sucursal o el gerente de zona.");
+      });
+      function tryLogin(numStr, pass){
+        var num = (numStr || "").trim();
+        if (!/^\d{8}$/.test(num)) { loginError("El número de empleado debe tener 8 dígitos."); return; }
+        if (!pass) { loginError("Escribe tu contraseña."); return; }
+        if (!sb) { loginError("La app no está conectada a Supabase todavía."); return; }
+        sb.rpc("email_for_num", { p_num: num }).then(function(r){
+          if (r.error) { loginError("Error de conexión. Intenta de nuevo."); return; }
+          if (!r.data) { regNum = num; regPass = pass; $("capName").value = ""; $("captureError").classList.remove("show"); $("loginView").classList.add("hidden"); $("captureView").classList.remove("hidden"); return; }
+          sb.auth.signInWithPassword({ email: r.data, password: pass }).then(function(s){
+            if (s.error) { loginError("Contraseña incorrecta."); return; }
+            enterApp();
+          });
+        });
+      }
+      function enterApp(){
+        sb.auth.getUser().then(function(u){
+          sbUid = u.data.user.id;
+          sb.from("people").select("*").eq("auth_id", sbUid).maybeSingle().then(function(m){
+            if (!m.data) { sb.auth.signOut(); loginError("Tu cuenta no tiene registro. Contacta a tu gerente."); return; }
+            if (!m.data.autorizado) { sb.auth.signOut(); loginError("Tu registro está en espera de autorización del gerente de tu sucursal o del gerente de zona."); return; }
+            loadAll().then(function(){ startSession(byId(Number(m.data.id))); subscribeRT(); }).catch(function(){ loginError("No se pudieron cargar los datos."); });
+          });
+        });
+      }
+      function registerSb(){
+        var name = $("capName").value.trim().replace(/\s+/g, " "), em = ($("capEmail").value || "").trim().toLowerCase();
+        if (name.split(" ").length < 2) { captureError("Escribe tu nombre completo: nombre y apellidos."); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { captureError("Escribe un correo electrónico válido."); return; }
+        if (regPass.length < 6) { captureError("La contraseña debe tener mínimo 6 caracteres. Regresa y escribe una más larga."); return; }
+        sb.auth.signUp({ email: em, password: regPass }).then(function(su){
+          if (su.error) { captureError(/regist/i.test(su.error.message) ? "Ese correo ya está registrado." : su.error.message); return; }
+          if (!su.data.session) { captureError("Falta desactivar «Confirm email» en Supabase (Authentication → Providers → Email)."); return; }
+          sb.rpc("register_profile", { p_num: regNum, p_name: name, p_store: parseInt(capStore.value, 10), p_puesto: capPuesto.value }).then(function(rp){
+            sb.auth.signOut();
+            if (rp.error) { captureError(/num_taken/.test(rp.error.message) ? "Ese número de empleado ya está registrado." : "No se pudo registrar: " + rp.error.message); return; }
+            regNum = null; regPass = null; $("captureView").classList.add("hidden"); $("loginView").classList.remove("hidden");
+            loginError("Registro enviado. Tu gerente debe autorizar tu acceso; después entra con tu número y contraseña.");
+          });
+        });
+      }
+      $("capBack").addEventListener("click", function(){ regNum = null; $("captureView").classList.add("hidden"); $("loginView").classList.remove("hidden"); });
+      var capAns = "";
+      function newCaptcha(){
+        var c = $("capCanvas"), x = c.getContext("2d"), ch = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", s = "", r = new Uint8Array(5 + 12);
+        crypto.getRandomValues(r);
+        for (var i = 0; i < 5; i++) s += ch[r[i] % ch.length];
+        capAns = s; x.fillStyle = "#f3f6fa"; x.fillRect(0, 0, 220, 56);
+        for (var j = 0; j < 6; j++){ x.strokeStyle = "hsl(" + (r[5 + j] * 2) + ",45%,60%)"; x.beginPath(); x.moveTo(Math.random() * 220, Math.random() * 56); x.lineTo(Math.random() * 220, Math.random() * 56); x.stroke(); }
+        x.font = "bold 30px monospace"; x.textBaseline = "middle";
+        for (var k = 0; k < 5; k++){ x.save(); x.translate(18 + k * 40, 28 + (Math.random() * 10 - 5)); x.rotate((Math.random() - .5) * .6); x.fillStyle = "#17457e"; x.fillText(s[k], 0, 0); x.restore(); }
+        $("capIn").value = "";
+      }
+      function lockInfo(){ try { return JSON.parse(localStorage.getItem("rk_lock")) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } }
+      function failed(){ var L = lockInfo(); L.n++; if (L.n >= 5) { L.until = Date.now() + 60000; L.n = 0; } try { localStorage.setItem("rk_lock", JSON.stringify(L)); } catch (e) {} }
+      var _le = loginError; loginError = function(m){ if (/incorrecta|verificación incorrecta/i.test(m)) failed(); _le(m); };
+      var _ss = startSession; startSession = function(p){ try { localStorage.removeItem("rk_lock"); } catch (e) {} _ss(p); idleReset(); };
+      var idleT; function idleReset(){ clearTimeout(idleT); if (session) idleT = setTimeout(function(){ if (session) { $("logoutBtn").click(); loginError("Sesión cerrada por inactividad."); } }, 600000); }
+      ["click","keydown","touchstart"].forEach(function(ev){ document.addEventListener(ev, idleReset, { passive: true }); });
+      $("capNew").addEventListener("click", newCaptcha);
+      $("logoutBtn").addEventListener("click", newCaptcha);
+      $("loginForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var L = lockInfo();
+        if (L.until > Date.now()) { loginError("Demasiados intentos. Espera " + Math.ceil((L.until - Date.now()) / 1000) + " s."); return; }
+        if ($("capIn").value.trim().toUpperCase() !== capAns) { loginError("Verificación incorrecta. Intenta con la nueva imagen."); newCaptcha(); return; }
+        tryLogin($("loginNum").value, $("loginPass").value); newCaptcha();
+      });
+      newCaptcha();
+      document.querySelectorAll("[data-demo]").forEach(function(btn){
+        btn.addEventListener("click", function(){
+          var num = btn.getAttribute("data-demo");
+          $("loginNum").value = num; $("loginPass").value = "demo";
+          tryLogin(num, "demo");
+        });
+      });
+      $("logoutBtn").addEventListener("click", function(){
+        if (sb) sb.auth.signOut(); sbMe = null; session = null;
+        $("appView").classList.add("hidden");
+        $("captureView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+        $("loginPass").value = "";
+      });
+
+      /* ============ Marco de la app ============ */
+      var ICONS = { cuenta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+        inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>',
+        reportar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+        ranking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+        equipo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16 15.2c2.9.2 4.9 1.7 5.5 4.8"/></svg>',
+        validar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12.5 11.2 15 15.5 9.5"/><path d="M12 3.5 19 6v5c0 4.6-3 7.9-7 9.5C8 18.9 5 15.6 5 11V6z"/></svg>',
+        liga: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4"/><path d="M12 14v3M8.5 20h7M12 17v3"/></svg>',
+        datos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5c.6-1.8 1.8-2.7 3.2-2.7s2.6.9 3.2 2.7"/><path d="M15 9.5h4M15 13h4"/></svg>'
+      };
+      function tabsFor(role){
+        if (role === "colaborador") return [["inicio","Inicio"],["reportar","Reportar"],["ranking","Mi ranking"],["datos","Mis datos"],["liga","Liga"]];
+        return [["equipo","Equipo"],["validar","Validar"],["ranking","Ranking"],["liga","Liga"],["cuenta","Mi cuenta"]];
+      }
+      function pendingForManager(){
+        if (!session) return [];
+        return reports.filter(function(r){
+          if (r.status !== "pendiente") return false;
+          if (session.role === "zona") return true;
+          var e = byId(r.empId); return e && e.store === session.store;
+        });
+      }
+      function renderTabs(){
+        var nav = $("tabs"); nav.innerHTML = "";
+        tabsFor(session.role).forEach(function(t){
+          var b = document.createElement("button");
+          b.type = "button";
+          b.setAttribute("aria-selected", currentTab === t[0] ? "true" : "false");
+          var badge = t[0] === "validar" && (pendingForManager().length + pendingProfileForManager().length) > 0 ? '<span class="dot on" aria-hidden="true"></span>' : "";
+          b.innerHTML = ICONS[t[0]] + "<span>" + t[1] + "</span>" + badge;
+          b.addEventListener("click", function(){ currentTab = t[0]; editingId = null; personEditId = null; confirmDeleteId = null; addingPerson = false; renderApp(); window.scrollTo(0, 0); });
+          nav.appendChild(b);
+        });
+      }
+      function renderApp(){
+        if (!session) return;
+        if (!applyingRemote) persist();
+        $("whoName").textContent = session.name;
+        $("whoMeta").textContent = session.role === "zona" ? "No. " + (session.num||"s/n") + " · Zona completa · 11 sucursales" : "No. " + (session.num||"s/n") + " · " + STORE_NAMES[session.store] + " · " + session.puesto;
+        $("whoRole").textContent = { colaborador: "Colaborador", gerente: "Gerente financiero", zona: "Gerente de zona" }[session.role];
+        renderTabs();
+        var root = $("viewRoot");
+        if (currentTab === "inicio") root.innerHTML = session.role === "colaborador" ? viewColabHome() : viewManagerHome();
+        else if (currentTab === "reportar") root.innerHTML = viewReport();
+        else if (currentTab === "ranking") root.innerHTML = session.role === "colaborador" ? viewColabRanking() : viewManagerRanking() + pdfBar();
+        else if (currentTab === "equipo") root.innerHTML = viewTeam();
+        else if (currentTab === "validar") root.innerHTML = viewValidate();
+        else if (currentTab === "datos") root.innerHTML = viewMyData() + accountCard();
+        else if (currentTab === "cuenta") root.innerHTML = accountCard();
+        else if (currentTab === "liga") root.innerHTML = viewLiga();
+        bindView();
+      }
+
+      /* ============ Vistas: colaborador ============ */
+      function progressBlock(e){
+        var p = Math.min(pct(e), 100);
+        return '<div class="progress" role="img" aria-label="Avance de meta: ' + pct(e) + '%"><div style="width:' + p + '%"></div></div>' +
+          '<div class="progress-cap"><span>' + e.efectivos + ' de ' + e.meta + ' clientes nuevos</span><span>' + pct(e) + '% de tu meta</span></div>';
+      }
+      function statGrid(e){
+        return '<div class="stat-grid"><div class="stat"><div class="k">Solicitudes</div><div class="v">' + e.solicitudes + '</div><div class="s">Captación de clientes nuevos</div></div><div class="stat"><div class="k">Efectivos</div><div class="v">' + e.efectivos + '</div><div class="s">Tarjetas entregadas</div></div>' +
+          '<div class="stat"><div class="k">Meta</div><div class="v">' + e.meta + '</div><div class="s">Clientes nuevos del periodo</div></div>' +
+          '<div class="stat"><div class="k">Avance</div><div class="v">' + pct(e) + '%</div><div class="s">Efectivos / meta</div></div></div>';
+      }
+      function rankPair(me){
+        var r = myRank(me);
+        return '<div class="rank-pair">' +
+          '<div class="rank-box"><div class="k">Ranking general</div><div class="v serif">#' + r.general + '</div><div class="s">de ' + r.generalTotal + ' colaboradores en la zona</div></div>' +
+          '<div class="rank-box"><div class="k">En mi sucursal</div><div class="v serif">#' + r.store + '</div><div class="s">de ' + r.storeTotal + ' en ' + esc(STORE_NAMES[me.store]) + '</div></div>' +
+        '</div>';
+      }
+      function viewColabHome(){
+        var me = session;
+        return '<section class="card">' +
+          '<h2 class="serif">Mi avance</h2><p class="hint">' + esc(me.puesto) + ' · ' + esc(STORE_NAMES[me.store]) + '. Solo tú y tu gerente ven tu detalle.</p>' +
+          '<div class="hero-num serif">' + pct(me) + '%</div>' + progressBlock(me) + '</section>' +
+          '<section class="card"><h2 class="serif">Mis datos del mes</h2><p class="hint">Clientes nuevos, medidos en solicitudes y efectivos.</p>' + statGrid(me) + '</section>' +
+          '<section class="card"><h2 class="serif">Mi lugar</h2><p class="hint">Ves tu posición. Los datos de tus compañeros son reservados.</p>' + rankPair(me) +
+          '<div class="row-actions" style="margin-top:14px;"><button class="btn btn-soft" type="button" data-goto="ranking">Ver mi ranking</button>' +
+          '<button class="btn btn-gold" type="button" data-goto="reportar">Reportar mi efectividad</button></div></section>';
+      }
+      function viewReport(){
+        var me = session;
+        var mine = reports.filter(function(r){ return r.empId === me.id; });
+        var list = mine.length ? '<ul class="today-list">' + mine.slice().reverse().map(function(r){
+          var pill = r.status === "pendiente" ? '<span class="pill pill-pend">En espera de validación</span>'
+                   : r.status === "validado" ? '<span class="pill pill-ok">Validado</span>' : '<span class="pill pill-no">Rechazado</span>';
+          return '<li><span>' + typeLabel(r.type) + ' · ' + r.time + '</span>' + pill + '</li>';
+        }).join("") + '</ul>' : '<p class="empty">Todavía no reportas nada en esta sesión. Tu primer reporte del día mueve tu avance.</p>';
+        return '<section class="card"><h2 class="serif">Reporta tu efectividad al momento</h2>' +
+          '<p class="hint">Cada reporte llega a tu gerente para validarlo. Cuando lo valida, se suma a tu avance oficial.</p>' +
+          '<div class="report-grid">' +
+            '<button class="report-btn face-happy" type="button" data-report="efectivo"><span class="t">Cliente nuevo</span><span class="d">Logré un cliente efectivo: tarjeta entregada.</span></button>' +
+            '<button class="report-btn" type="button" data-report="solicitud"><span class="t">Solicitud registrada</span><span class="d">Capté una solicitud de cliente nuevo en sistema.</span></button>' +
+            '<button class="report-btn face-zero" type="button" data-report="cero"><span class="t">Reportar en cero</span><span class="d">Cierro el corte sin efectividad. Queda registrado.</span></button>' +
+          '</div></section>' +
+          '<section class="card"><h2 class="serif">Mis reportes</h2>' + list + '</section>';
+      }
+      var BC = { "Asesor":"#2e7d6b","CA":"#6b5bd6","CM":"#b8641a","CP":"#b23a6a","Afore":"#1c7ea8","Clientes N":"#6a7b1f","Gerente financiero":"#17457e","Gerente de zona":"#7a1f1f" };
+      function bdg(p){ return '<span class="bdg" style="background:' + (BC[p] || "#666") + '">' + (p === "Gerente financiero" || p === "Gerente de zona" ? "★ " : "") + esc(p) + '</span>'; }
+      function maskedTable(list, me){
+        var rows = list.map(function(e, i){
+          if (e.id !== me.id) return '<tr class="hid"><td class="pos">#' + (i + 1) + '</td><td colspan="6"><span class="masked">•••••••• datos reservados</span></td></tr>';
+          return '<tr class="me"><td class="pos">#' + (i + 1) + '</td><td>' + esc(e.name) + ' (tú)</td><td>' + bdg(e.puesto) + '</td><td class="num">' + e.solicitudes + '</td><td class="num">' + e.efectivos + '</td>' +
+            '<td class="col-bar"><div class="mini-bar"><div style="width:' + Math.min(pct(e), 100) + '%"></div></div></td><td class="num"><strong>' + pct(e) + '%</strong></td></tr>';
+        }).join("");
+        return '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Puesto</th><th class="num">Solic.</th><th class="num">Efectivos</th><th class="col-bar">Avance</th><th class="num">% meta</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      }
+      function viewColabRanking(){
+        var me = session;
+        var list = rankScope === "general" ? ranked(employees) : ranked(employees.filter(function(e){ return e.store === me.store; }));
+        return '<section class="card"><h2 class="serif">Mi ranking</h2>' +
+          '<p class="hint">Solo ves tu propia fila y tu posición. Los datos de tus compañeros son reservados: únicamente los ven tu gerente financiero y la gerencia de zona.</p>' +
+          rankPair(me) +
+          '<div class="seg" role="group" aria-label="Alcance del ranking" style="margin-top:16px;">' +
+            '<button type="button" data-scope="general" aria-pressed="' + (rankScope === "general") + '">General · toda la zona</button>' +
+            '<button type="button" data-scope="tienda" aria-pressed="' + (rankScope === "tienda") + '">Mi sucursal</button>' +
+          '</div>' + maskedTable(list, me) + '</section>';
+      }
+
+      /* ============ Mis datos: captura y cambios con aprobación ============ */
+      function reqSummary(r){
+        var parts = [];
+        if (r.toName !== r.fromName) parts.push("Nombre: " + r.fromName + " → " + r.toName);
+        if (r.toPuesto !== r.fromPuesto) parts.push("Puesto: " + r.fromPuesto + " → " + r.toPuesto);
+        if (r.toStore !== r.fromStore) parts.push("Sucursal: " + STORE_NAMES[r.fromStore] + " → " + STORE_NAMES[r.toStore]);
+        return parts;
+      }
+      function pendingProfileForManager(){
+        if (!session) return [];
+        return profileRequests.filter(function(r){
+          if (r.status !== "pendiente") return false;
+          if (session.role === "zona") return true;
+          if (session.role !== "gerente") return false;
+          var e = byId(r.empId); return e && e.store === session.store;
+        });
+      }
+      function viewMyData(){
+        var me = session;
+        var pend = profileRequests.filter(function(r){ return r.empId === me.id && r.status === "pendiente"; })[0];
+        var hist = profileRequests.filter(function(r){ return r.empId === me.id; });
+        var dataCard = '<section class="card"><h2 class="serif">Mis datos personales</h2>' +
+          '<p class="hint">Así quedaste capturado. Ya no se editan directo: si algo cambió o hay un error, pide el cambio aquí y lo aprueba únicamente tu gerente de sucursal o el gerente de zona, Ignacio.</p>' +
+          '<div class="stat-grid">' +
+            '<div class="stat"><div class="k">Nombre completo</div><div class="v" style="font-size:1.05rem;">' + esc(me.name) + '</div><div class="s">No. de empleado ' + (me.num||'') + '</div></div>' +
+            '<div class="stat"><div class="k">Sucursal</div><div class="v" style="font-size:1.05rem;">' + esc(STORE_NAMES[me.store]) + '</div><div class="s">Tu tienda actual</div></div>' +
+            '<div class="stat"><div class="k">Puesto</div><div class="v" style="font-size:1.05rem;">' + esc(me.puesto) + '</div><div class="s">Meta: ' + me.meta + ' clientes nuevos</div></div>' +
+            '<div class="stat"><div class="k">Estado</div><div class="v" style="font-size:1.05rem;">Capturado</div><div class="s">Cambios solo con aprobación</div></div>' +
+          '</div></section>';
+        var formCard;
+        if (pend){
+          formCard = '<section class="card"><h2 class="serif">Cambio en espera de aprobación</h2>' +
+            '<p class="hint">Lo pediste a las ' + esc(pend.time) + '. Tu gerente de sucursal o el gerente de zona lo revisa; mientras tanto sigues con tus datos actuales.</p>' +
+            '<ul class="today-list">' + reqSummary(pend).map(function(p){ return '<li><span>' + esc(p) + '</span><span class="pill pill-pend">En espera</span></li>'; }).join("") + '</ul></section>';
+        } else {
+          formCard = '<section class="card"><h2 class="serif">Pedir un cambio o corrección</h2>' +
+            '<p class="hint">Ajusta solo lo que cambió. La solicitud llega a tu gerente de sucursal y al gerente de zona; el cambio se aplica cuando uno de ellos lo aprueba.</p>' +
+            '<div class="edit-grid">' +
+              '<div class="field"><label for="md-name">Nombre completo</label><input type="text" id="md-name" value="' + esc(me.name) + '"></div>' +
+              '<div class="field"><label for="md-puesto">Puesto</label><select id="md-puesto">' + puestoOptions(me.puesto) + '</select></div>' +
+              '<div class="field"><label for="md-store">Sucursal</label><select id="md-store">' + storeOptions(me.store) + '</select></div>' +
+            '</div>' +
+            '<div class="row-actions"><button class="btn btn-gold" type="button" data-md-save="1">Enviar solicitud de cambio</button></div></section>';
+        }
+        var histCard = "";
+        if (hist.length){
+          histCard = '<section class="card"><h2 class="serif">Mis solicitudes</h2><ul class="today-list">' +
+            hist.slice().reverse().map(function(r){
+              var pill = r.status === "pendiente" ? '<span class="pill pill-pend">En espera</span>' : r.status === "validado" ? '<span class="pill pill-ok">Aprobada</span>' : '<span class="pill pill-no">Rechazada</span>';
+              var sum = reqSummary(r).join(" · ");
+              return '<li><span>' + esc(sum ? sum : "Sin cambios") + ' · ' + esc(r.time) + '</span>' + pill + '</li>';
+            }).join("") + '</ul></section>';
+        }
+        return dataCard + formCard + histCard;
+      }
+
+      /* ============ Vistas: gerente / zona ============ */
+      function viewManagerHome(){
+        var scopeStores = session.role === "zona" ? STORE_NAMES.map(function(_, i){ return i; }) : [session.store];
+        var team = employees.filter(function(e){ return scopeStores.indexOf(e.store) >= 0; });
+        var online = team.filter(function(e){ return e.online; }).length;
+        var rep = team.filter(function(e){ return e.reportedToday; }).length;
+        var pend = pendingForManager().length + pendingProfileForManager().length;
+        var top = ligaRows("general")[0];
+        return '<section class="card"><h2 class="serif">Panel de gerencia</h2>' +
+          '<p class="hint">' + (session.role === "zona" ? "Ves el ranking completo con nombres de las 11 sucursales." : "Ves el ranking completo con nombres de tu equipo.") + '</p>' +
+          '<div class="stat-grid">' +
+            '<div class="stat"><div class="k">Colaboradores</div><div class="v">' + team.length + '</div><div class="s">' + team.filter(function(e){ return e.autorizado; }).length + ' con acceso autorizado</div></div>' +
+            '<div class="stat"><div class="k">En línea</div><div class="v">' + online + '</div><div class="s">Con la app abierta hoy</div></div>' +
+            '<div class="stat"><div class="k">Reportaron hoy</div><div class="v">' + rep + '</div><div class="s">Efectividad del día</div></div>' +
+            '<div class="stat"><div class="k">Por validar</div><div class="v">' + pend + '</div><div class="s">Reportes en espera</div></div>' +
+          '</div>' +
+          '<div class="row-actions" style="margin-top:14px;">' +
+            '<button class="btn btn-gold" type="button" data-goto="validar">Validar pendientes (' + pend + ')</button>' +
+            '<button class="btn btn-soft" type="button" data-goto="equipo">Administrar equipo</button>' +
+          '</div></section>' +
+          '<section class="card"><h2 class="serif">Sucursal líder de la liga</h2><p class="hint">Por % de avance de meta, entre las 11 sucursales.</p>' +
+          '<div class="hero-num serif">' + esc(top.name) + '</div><p class="hint" style="margin:6px 0 0;">' + top.avance + '% de avance · ' + top.efectivos + ' clientes nuevos</p></section>';
+      }
+      function puestoOptions(sel){
+        return PUESTOS.map(function(p){ return '<option value="' + p + '"' + (p === sel ? " selected" : "") + '>' + p + ' · meta ' + METAS[p] + '</option>'; }).join("");
+      }
+      function storeOptions(sel){
+        return STORE_NAMES.map(function(n, i){ return '<option value="' + i + '"' + (i === sel ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("");
+      }
+      function logChange(text){ corrections.push({ text: text, when: nowTime(), by: session.name }); }
+      function addPersonForm(){
+        if (!addingPerson) return '<div class="row-actions" style="margin-bottom:14px;"><button class="btn btn-gold" type="button" data-add-toggle="1">+ Agregar colaborador</button></div>';
+        var storeField = session.role === "zona"
+          ? '<div class="field"><label for="add-store">Sucursal</label><select id="add-store">' + storeOptions(zonaStore) + '</select></div>'
+          : '<div class="field"><label>Sucursal</label><input type="text" value="' + esc(STORE_NAMES[session.store]) + '" disabled></div>';
+        return '<div class="add-form"><div class="edit-grid">' +
+          '<div class="field"><label for="add-name">Nombre del colaborador</label><input type="text" id="add-name" placeholder="Nombre"></div>' +
+          '<div class="field"><label for="add-num">No. de empleado (8 dígitos, opcional)</label><input type="text" inputmode="numeric" maxlength="8" id="add-num"></div>' +
+          '<div class="field"><label for="add-puesto">Puesto</label><select id="add-puesto">' + puestoOptions("CA") + '</select></div>' +
+          storeField +
+          '</div><div class="row-actions"><button class="btn btn-gold" type="button" data-add-save="1">Agregar a la plantilla</button>' +
+          '<button class="btn btn-ghost" type="button" data-add-cancel="1">Cancelar</button></div></div>';
+      }
+      function teamTable(list, editable){
+        var rows = list.map(function(e, i){
+          var actions = editable ? '<div class="cell-actions">' +
+            (e.autorizado
+              ? '<button class="btn btn-danger-ghost" type="button" data-access="' + e.id + '">Quitar acceso</button>'
+              : '<button class="btn btn-gold" type="button" data-access="' + e.id + '">Autorizar acceso</button>') +
+            '<button class="btn btn-soft" type="button" data-edit="' + e.id + '">Corregir cifras</button>' +
+            '<button class="btn btn-soft" type="button" data-person="' + e.id + '">Editar datos</button>' +
+            '' +
+            '<button class="btn btn-danger-ghost" type="button" data-del="' + e.id + '">Eliminar</button></div>' : "";
+          var editor = "";
+          if (editingId === e.id){
+            editor = '<tr><td colspan="8"><div class="edit-grid">' +
+              
+              '<div class="field"><label>Solicitudes</label><input type="number" min="0" id="edit-sol" value="' + e.solicitudes + '"></div>' +
+              '<div class="field"><label>Clientes nuevos (efectivos)</label><input type="number" min="0" id="edit-efe" value="' + e.efectivos + '"></div>' +
+              '<div class="field"><label>Meta</label><input type="number" min="1" id="edit-meta" value="' + e.meta + '"></div>' +
+              '<div class="field" style="grid-column:1/-1;"><label>Motivo de la corrección</label><input type="text" id="edit-why" placeholder="Ej. error humano al capturar"></div></div>' +
+              '<div class="row-actions"><button class="btn btn-gold" type="button" data-save="' + e.id + '">Guardar corrección</button>' +
+              '<button class="btn btn-ghost" type="button" data-cancel-edit="1">Cancelar</button></div></td></tr>';
+          }
+          var personEditor = "";
+          if (personEditId === e.id){
+            var storeField = session.role === "zona"
+              ? '<div class="field"><label>Sucursal</label><select id="p-store">' + storeOptions(e.store) + '</select></div>' : "";
+            personEditor = '<tr><td colspan="8"><div class="edit-grid">' +
+              '<div class="field"><label>No. de empleado (8 dígitos)</label><input type="text" inputmode="numeric" maxlength="8" id="p-num" value="' + esc(e.num || "") + '"></div>' +
+              '<div class="field"><label>Nombre</label><input type="text" id="p-name" value="' + esc(e.name) + '"></div>' +
+              '<div class="field"><label>Puesto</label><select id="p-puesto">' + puestoOptions(e.puesto) + '</select></div>' +
+              storeField + '</div>' +
+              '<div class="row-actions"><button class="btn btn-gold" type="button" data-psave="' + e.id + '">Guardar cambios</button>' +
+              '<button class="btn btn-ghost" type="button" data-pcancel="1">Cancelar</button></div></td></tr>';
+          }
+          var delRow = "";
+          if (confirmDeleteId === e.id){
+            delRow = '<tr class="confirm-row"><td colspan="8"><strong>¿Eliminar a ' + esc(e.name) + ' de la plantilla?</strong> También se retiran sus reportes pendientes.' +
+              '<div class="row-actions" style="margin-top:10px;"><button class="btn btn-gold" type="button" data-del-confirm="' + e.id + '">Sí, eliminar</button>' +
+              '<button class="btn btn-ghost" type="button" data-del-cancel="1">Cancelar</button></div></td></tr>';
+          }
+          return '<tr><td class="pos">#' + (i + 1) + '</td>' +
+            '<td><span class="online-dot' + (e.online ? " on" : "") + '" title="' + (e.online ? "En línea" : "Sin conexión hoy") + '"></span><strong>' + esc(e.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">No. ' + (e.num||"s/n") + ' · ' + bdg(e.puesto) + ' · ' + (e.reportedToday ? "Reportó hoy" : "Sin reporte hoy") + ' · ' + ((e.resetReq ? "CLAVE SOLICITADA · " : "") + (e.autorizado ? "Con acceso autorizado" : e.num ? "REGISTRO POR AUTORIZAR" : "Sin registrar")) + '</span></td>' +
+            '<td class="num">' + e.solicitudes + '</td><td class="num">' + e.efectivos + '</td>' +
+            '<td class="col-bar"><div class="mini-bar"><div style="width:' + Math.min(pct(e), 100) + '%"></div></div></td><td class="num"><strong>' + pct(e) + '%</strong></td>' +
+            '<td>' + actions + '</td></tr>' + editor + personEditor + delRow;
+        }).join("");
+        return '<div class="tbl-wrap"><table class="team"><thead><tr><th>#</th><th>Colaborador</th><th class="num">Solic.</th><th class="num">Efectivos</th><th class="col-bar">Avance</th><th class="num">% meta</th><th>Gestión</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      }
+      var mgrEditId = null, mgrDel = null;
+      function viewManagers(){
+        var rows = managers.map(function(m){
+          if (mgrEditId === m.id) return '<tr><td colspan="4"><div class="edit-grid"><div class="field"><label>Nombre</label><input id="mg-name" value="' + esc(m.name) + '"></div><div class="field"><label>No. de empleado (8 dígitos)</label><input id="mg-num" inputmode="numeric" maxlength="8" value="' + esc(m.num) + '"></div>' +
+            (m.role === "gerente" ? '<div class="field"><label>Sucursal</label><select id="mg-store">' + storeOptions(m.store) + '</select></div><div class="field"><label>Clientes nuevos (efectivos)</label><input id="mg-efe" type="number" min="0" value="' + m.efectivos + '"></div>' : '') + '</div><div class="row-actions"><button class="btn btn-gold" type="button" data-mg="save">Guardar</button><button class="btn btn-ghost" type="button" data-mg="cancel">Cancelar</button></div></td></tr>';
+          var del = m.role !== "gerente" ? "" : mgrDel === m.id ? '<button class="btn btn-danger-ghost" type="button" data-mg="delok" data-id="' + m.id + '">Confirmar</button><button class="btn btn-ghost" type="button" data-mg="delno">No</button>' : '<button class="btn btn-danger-ghost" type="button" data-mg="del" data-id="' + m.id + '">Eliminar</button>';
+          return '<tr><td>' + bdg(m.puesto) + '</td><td><strong>' + esc(m.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">No. ' + esc(m.num) + (m.store >= 0 ? ' · ' + esc(STORE_NAMES[m.store]) : '') + (m.role === 'gerente' ? ' · CN ' + m.efectivos + '/' + (m.meta || 6) : '') + '</span></td><td colspan="2"><div class="cell-actions"><button class="btn btn-soft" type="button" data-mg="edit" data-id="' + m.id + '">Editar</button>' + (m.autorizado ? "" : '<button class="btn btn-gold" type="button" data-mg="auth" data-id="' + m.id + '">Autorizar acceso</button>') + del + '</div></td></tr>';
+        }).join("");
+        var nw = mgrEditId === "new" ? '<tr><td colspan="4"><div class="edit-grid"><div class="field"><label>Nombre</label><input id="mg-name"></div><div class="field"><label>No. de empleado (8 dígitos)</label><input id="mg-num" inputmode="numeric" maxlength="8"></div><div class="field"><label>Sucursal</label><select id="mg-store">' + storeOptions(0) + '</select></div></div><div class="row-actions"><button class="btn btn-gold" type="button" data-mg="save">Agregar</button><button class="btn btn-ghost" type="button" data-mg="cancel">Cancelar</button></div></td></tr>' : '';
+        var gc = managers.filter(function(m){ return m.role === "gerente"; }).length;
+        return '<section class="card"><h2 class="serif">Gerentes financieros y de zona</h2><p class="hint">' + gc + ' gerentes financieros registrados para ' + STORE_NAMES.length + ' sucursales.</p><div class="row-actions"><button class="btn btn-gold" type="button" data-mg="new">Agregar gerente</button></div><div class="tbl-wrap"><table><tbody>' + nw + rows + '</tbody></table></div></section>';
+      }
+      function pdfBar(){
+        var z = session.role === "zona";
+        return '<section class="card"><h2 class="serif">Reportes en PDF</h2><div class="row-actions">' +
+          (z ? '<select class="store-pick" id="pdfPick" aria-label="Sucursal">' + storeOptions(zonaStore || 0) + '</select>' : '') +
+          '<label class="hint" for="pdfDias">Días del periodo</label><input type="number" id="pdfDias" min="1" value="' + pdfD + '" style="width:70px"><label class="hint" for="pdfTrans">Días transcurridos</label><input type="number" id="pdfTrans" min="0" value="' + pdfT + '" style="width:70px">' +
+          '<button class="btn btn-gold" type="button" data-pdf="store">PDF de ' + (z ? 'la sucursal' : esc(STORE_NAMES[session.store])) + '</button>' +
+          (z ? '<button class="btn btn-soft" type="button" data-pdf="zona">PDF de toda la zona</button><button class="btn btn-soft" type="button" data-pdf="backup">Respaldo (.json)</button>' : '') + '</div></section>';
+      }
+      var pdfD = 45, pdfT = 30;
+      document.addEventListener("input", function(ev){ if (ev.target.id === "pdfDias") pdfD = parseInt(ev.target.value, 10) || 45; if (ev.target.id === "pdfTrans") pdfT = parseInt(ev.target.value, 10) || 0; });
+      function saveFile(name, blob){
+        var fb = function(){ try { var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); } catch (e) {} };
+        if (window.claude && claude.use) claude.use("downloads").then(function(d){
+          if (!d) { fb(); return; }
+          return d.save({ filename: name, data: blob }).then(function(){ showFace("happy", "Archivo listo", "Se guardó " + name + ". Ábrelo desde tus descargas."); });
+        }).catch(function(e){ if (e && e.code === "declined") return; fb(); });
+        else fb();
+      }
+      function makePdf(scope, st){
+        if (!window.jspdf || !window.jspdf.jsPDF) { showFace("sad", "PDF no disponible", "No cargó el generador de PDF. Revisa tu conexión y vuelve a intentar."); return; }
+        try {
+          var doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), z = scope === "zona";
+          var sn = function(i){ return STORE_NAMES[i].replace("Sucursal ", ""); };
+          var list = employees.filter(function(e){ return z || e.store === st; }).sort(function(a, b){ return a.efectivos - b.efectivos || a.store - b.store; });
+          var tE = 0, tM = 0, tS = 0;
+          var body = list.map(function(e){ tE += e.efectivos; tM += e.meta; tS += e.solicitudes; return [sn(e.store), e.name, e.puesto, e.solicitudes, e.efectivos, e.meta, pct(e) + "%"]; });
+          var md = tM / Math.max(1, pdfD), mad = md * pdfT, r2 = function(n){ return String(Math.round(n * 100) / 100); };
+          var head = [["Sucursal", "Colaborador", "Puesto", "SOLICITUDES", "EFECTIVOS", "META", "EFICIENCIA"]];
+          var page = function(){ doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text("EFECTIVIDAD CN" + (z ? "" : " · Sucursal " + sn(st)), 40, 32); };
+          var cs = { 3: { halign: "right" }, 4: { halign: "right" }, 5: { halign: "right" }, 6: { halign: "right" } };
+          var mg = { top: 46, left: 40, right: 40, bottom: 40 };
+          doc.autoTable({ head: head, body: body, margin: mg, styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [23, 69, 126] }, columnStyles: cs, didDrawPage: page });
+          doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, margin: mg, theme: "grid", showHead: "never", styles: { fontSize: 9, fontStyle: "bold", fillColor: [220, 232, 246] }, columnStyles: cs, didDrawPage: page,
+            body: [[z ? "ZONA" : "TIENDA " + sn(st), "", "", tS, tE, tM, (tM ? Math.round(tE / tM * 100) : 0) + "%"]] });
+          doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, margin: mg, theme: "plain", styles: { fontSize: 9 }, columnStyles: { 0: { cellWidth: 110, fontStyle: "bold" } }, didDrawPage: page,
+            body: [["Meta diaria", r2(md)], ["Meta al día", r2(mad)], ["Efectividad", (mad ? Math.round(tE / mad * 10000) / 100 : 0) + "%"]] });
+          var gl = managers.filter(function(g){ return g.role === "gerente" && (z || g.store === st); }).sort(function(a, b){ return a.efectivos - b.efectivos || a.store - b.store; })
+            .map(function(g){ var m = g.meta || 6; return [sn(g.store), g.name.toUpperCase(), "Gerente F", g.solicitudes || 0, g.efectivos, m, Math.round(g.efectivos / m * 100) + "%"]; });
+          if (gl.length) doc.autoTable({ startY: doc.lastAutoTable.finalY + 12, head: head, body: gl, margin: mg, styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [23, 69, 126] }, columnStyles: cs, didDrawPage: page });
+          saveFile("EFECTIVIDAD_CN_" + (z ? "zona" : "sucursal_" + sn(st)) + "_" + new Date().toISOString().slice(0, 10) + ".pdf", doc.output("blob"));
+        } catch (err) { showFace("sad", "No se pudo crear el PDF", String(err && err.message || err)); }
+      }
+      document.addEventListener("click", function(ev){
+        var t = ev.target.closest && ev.target.closest("[data-pdf],[data-mg]"); if (!t || !session || session.role === "colaborador") return;
+        var pd = t.getAttribute("data-pdf"), z = session.role === "zona";
+        if (pd){
+          if (pd === "backup"){ if (z){ var s = snap(); s.passwords = {}; saveFile("respaldo_ranking_" + new Date().toISOString().slice(0, 10) + ".json", new Blob([JSON.stringify(s, null, 1)], { type: "application/json" })); } return; }
+          if (pd === "zona" && !z) return;
+          makePdf(pd, z ? parseInt($("pdfPick").value, 10) : session.store); return;
+        }
+        var a = t.getAttribute("data-mg"), id = parseInt(t.getAttribute("data-id"), 10);
+        if (a === "reset"){ showFace("neutral", "Restablecer clave", "El colaborador usa «¿Olvidaste tu contraseña?» en la pantalla de acceso y recibe un correo."); return;
+          var tg = everyone.filter(function(x){ return x.id === id; })[0];
+          if (tg && (z || (tg.role === "colaborador" && tg.store === session.store))){ delete passwords[id]; tg.resetReq = 0; logChange("Clave restablecida: " + tg.name); showFace("happy", "Clave restablecida", "En su próximo ingreso creará una contraseña nueva."); renderApp(); }
+          return;
+        }
+        if (!z) return;
+        if (a === "new"){ mgrEditId = "new"; mgrDel = null; }
+        else if (a === "auth"){ var mm = managers.filter(function(x){ return x.id === id; })[0]; if (mm){ mm.autorizado = true; logChange("Acceso autorizado: " + mm.name); } }
+        else if (a === "edit") mgrEditId = id;
+        else if (a === "cancel") mgrEditId = null;
+        else if (a === "del") mgrDel = id;
+        else if (a === "delno") mgrDel = null;
+        else if (a === "delok"){ var m = managers.filter(function(x){ return x.id === id; })[0]; if (m && m.role === "gerente"){ managers = managers.filter(function(x){ return x.id !== id; }); delete passwords[id]; everyone = employees.concat(managers); logChange("Gerente eliminado: " + m.name); } mgrDel = null; }
+        else if (a === "save"){
+          var nm = $("mg-name").value.trim().replace(/\s+/g, " "), nu = $("mg-num").value.trim(), ss = $("mg-store") ? parseInt($("mg-store").value, 10) : -1;
+          var cur = mgrEditId === "new" ? null : managers.filter(function(x){ return x.id === mgrEditId; })[0], dup = byNum(nu);
+          if (nm.length < 2 || !/^\d{8}$/.test(nu)) { showFace("sad", "Datos incompletos", "Escribe el nombre y un número de 8 dígitos."); return; }
+          if (dup && dup !== cur) { showFace("sad", "Número repetido", "Ese número ya pertenece a otra persona."); return; }
+          if (cur){ logChange("Datos de " + cur.puesto + ": " + cur.name + " (No. " + cur.num + ") → " + nm + " (No. " + nu + ")"); cur.name = nm; cur.num = nu; if (cur.role === "gerente"){ cur.store = ss; cur.meta = 6; if ($("mg-efe")) cur.efectivos = Math.max(0, parseInt($("mg-efe").value, 10) || 0); } }
+          else { managers.push({ id: Math.max.apply(null, managers.map(function(x){ return x.id; })) + 1, num: nu, name: nm, store: ss, puesto: "Gerente financiero", role: "gerente", meta: 0, solicitudes: 0, efectivos: 0, online: false, reportedToday: false, captured: true, autorizado: true }); everyone = employees.concat(managers); logChange("Gerente agregado: " + nm + " · " + STORE_NAMES[ss]); }
+          mgrEditId = null;
+        } else return;
+        renderApp();
+      });
+      $("forgotBtn").addEventListener("click", function(){ $("forgotBox").classList.toggle("hidden"); });
+      $("fgSend").addEventListener("click", function(){
+        var m = $("fgMail").value.trim().toLowerCase();
+        if (sb && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m)) sb.auth.resetPasswordForEmail(m, { redirectTo: location.origin + location.pathname });
+        $("forgotBox").classList.add("hidden");
+        loginError("Si el correo está registrado, te enviamos un enlace para crear una nueva contraseña. Revisa también el spam.");
+      });
+      if (sb) sb.auth.onAuthStateChange(function(ev){
+        if (ev === "PASSWORD_RECOVERY") setTimeout(function(){
+          var np = window.prompt("Escribe tu nueva contraseña (mínimo 6 caracteres):");
+          if (np && np.length >= 6) sb.auth.updateUser({ password: np }).then(function(r){ sb.auth.signOut(); loginError(r.error ? "No se pudo cambiar: " + r.error.message : "Contraseña actualizada. Ya puedes entrar."); });
+        }, 300);
+      });
+      function accountCard(){
+        var me = session, mgr = me.role === "zona";
+        return '<section class="card"><h2 class="serif">Mi cuenta</h2><p class="hint">Tus datos personales de acceso. El número de empleado solo lo cambia la gerencia.</p><div class="edit-grid">' +
+          (mgr ? '<div class="field"><label for="ac-name">Nombre</label><input id="ac-name" value="' + esc(me.name) + '"></div>' : '') +
+          '<div class="field"><label for="ac-mail">Correo electrónico</label><input id="ac-mail" type="email" disabled value="' + esc(me.email || "") + '"></div>' +
+          '<div class="field"><label for="ac-pass">Nueva contraseña (opcional, mínimo 6)</label><input id="ac-pass" type="password" autocomplete="new-password"></div></div>' +
+          '<div class="row-actions"><button class="btn btn-gold" type="button" data-acc="save">Guardar mis datos</button></div></section>';
+      }
+      document.addEventListener("click", function(ev){
+        var t = ev.target.closest && ev.target.closest("[data-acc]"); if (!t || !session) return;
+        var me = session, mail = ($("ac-mail").value || "").trim().toLowerCase(), pw = $("ac-pass").value, nmEl = $("ac-name");
+        if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { showFace("sad", "Correo inválido", "Revisa tu correo electrónico."); return; }
+        if (pw && pw.length < 6) { showFace("sad", "Contraseña corta", "Usa mínimo 6 caracteres."); return; }
+        if (nmEl){ var nm = nmEl.value.trim().replace(/\s+/g, " "); if (nm.length < 2) { showFace("sad", "Nombre incompleto", "Escribe tu nombre."); return; } if (nm !== me.name){ logChange("Datos personales: " + me.name + " → " + nm); me.name = nm; } }
+        me.email = mail;
+        var done = function(){ renderApp(); showFace("happy", "Datos guardados", "Tu información se actualizó."); };
+        if (pw) sb.auth.updateUser({ password: pw }).then(function(r){ if (r.error) showFace("sad", "No se pudo cambiar", r.error.message); else done(); }); else done();
+      });
+      function setSync(ok){ var el = $("syncState"); if (!el) return; el.textContent = ok ? "☁ Conectado a la nube" : "⚠ Sin conexión a la base de datos. Revisa tu internet o la configuración de Supabase."; el.style.color = ok ? "#1b6b3a" : "#a33"; }
+      function pj(p){ var o = {}; for (var k in p) if (k !== "u" && k !== "online" && k !== "reportedToday") o[k] = p[k]; o.ph = passwords[p.id] || null; return JSON.stringify(o); }
+      function pushPeople(){
+        var ch = {}, n = 0, seen = {};
+        employees.concat(managers).forEach(function(p){ seen[p.id] = 1; var j = pj(p); if (synced[p.id] !== j){ p.u = Date.now(); var o = JSON.parse(j); o.u = p.u; ch["p" + p.id] = o; synced[p.id] = j; n++; } });
+        Object.keys(synced).forEach(function(id){ if (!seen[id] && synced[id] !== "gone"){ ch["p" + id] = { gone: 1, u: Date.now() }; synced[id] = "gone"; n++; } });
+        if (!n) return;
+        var pr = peopleExists ? peopleDoc.update(ch) : peopleDoc.set(ch); peopleExists = true;
+        pr.catch(function(){ Object.keys(ch).forEach(function(k){ delete synced[k.slice(1)]; }); });
+      }
+      function applyPeople(d){
+        Object.keys(d).forEach(function(k){
+          if (k[0] !== "p") return;
+          var r = d[k], id = parseInt(k.slice(1), 10), l = null, inM = false, i;
+          for (i = 0; i < employees.length; i++) if (employees[i].id === id) l = employees[i];
+          for (i = 0; i < managers.length; i++) if (managers[i].id === id) { l = managers[i]; inM = true; }
+          if (r.gone){ if (l && (r.u || 0) >= (l.u || 0)){ if (inM) managers = managers.filter(function(x){ return x.id !== id; }); else employees = employees.filter(function(x){ return x.id !== id; }); delete passwords[id]; } synced[id] = "gone"; return; }
+          if (l && (r.u || 0) <= (l.u || 0)){ if ((r.u || 0) === (l.u || 0)) synced[id] = pj(l); return; }
+          var np = {}, q; for (q in r) if (q !== "ph") np[q] = r[q];
+          if (l){ np.online = l.online; np.reportedToday = l.reportedToday; var arr = inM ? managers : employees; arr[arr.indexOf(l)] = np; }
+          else (np.role !== "colaborador" ? managers : employees).push(np);
+          if (r.ph) passwords[id] = r.ph; else delete passwords[id];
+          synced[id] = pj(np);
+        });
+        everyone = employees.concat(managers);
+      }
+      function startPeople(){
+        peopleDoc.onSnapshot(function(sn){
+          applyingRemote = true; peopleExists = sn.exists; applyPeople(sn.exists ? sn.data() : {}); peopleReady = true; setSync(true);
+          if (session) session = byId(session.id) || session;
+          pushPeople();
+          try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch (e) {}
+          if (session && !$("appView").classList.contains("hidden")) renderApp();
+          applyingRemote = false;
+        }, function(){ setSync(false); });
+      }
+      function refreshPeople(){ if (!peopleDoc) return Promise.resolve(); return peopleDoc.get().then(function(sn){ if (sn.exists) applyPeople(sn.data()); }).catch(function(){}); }
+      
+      if (!sb) setSync(false); else setSync(true);
+      function viewTeam(){
+        if (session.role === "zona"){
+          var opts = STORE_NAMES.map(function(n, i){ return '<option value="' + i + '"' + (zonaStore === i ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("");
+          var team = ranked(employees.filter(function(e){ return e.store === zonaStore; }));
+          return '<section class="card"><h2 class="serif">Equipo por sucursal</h2><p class="hint">Como gerente de zona administras la plantilla de las 11 sucursales: agrega, edita o elimina colaboradores y corrige cifras por error humano. También autorizas o retiras el acceso de cada colaborador: sin autorización de gerencia, nadie entra. Todo cambio queda registrado.</p>' +
+            '<label class="hidden" for="zonaStorePick">Sucursal</label><select class="store-pick" id="zonaStorePick">' + opts + '</select>' +
+            addPersonForm() + teamTable(team, true) + '</section>' + viewManagers() + correctionsCard();
+        }
+        var mine = ranked(employees.filter(function(e){ return e.store === session.store; }));
+        return '<section class="card"><h2 class="serif">Mi equipo · ' + esc(STORE_NAMES[session.store]) + '</h2>' +
+          '<p class="hint">Administra tu plantilla: agrega, edita o elimina colaboradores, y corrige cifras por error humano. También autorizas o retiras el acceso de cada colaborador de tu sucursal: sin tu autorización (o la del gerente de zona), nadie entra. Todo cambio queda registrado.</p>' +
+          addPersonForm() + teamTable(mine, true) + '</section>' + correctionsCard();
+      }
+      function correctionsCard(){
+        if (!corrections.length) return '<section class="card"><h2 class="serif">Registro de cambios</h2><p class="empty">Sin cambios registrados en esta sesión.</p></section>';
+        return '<section class="card"><h2 class="serif">Registro de cambios</h2><ul class="log-list">' +
+          corrections.slice().reverse().map(function(c){
+            if (c.text) return '<li>' + esc(c.text) + '<br><span style="color:var(--muted);">' + esc(c.when) + ' · Hizo el cambio: ' + esc(c.by) + '</span></li>';
+            return '<li><strong>' + esc(c.who) + '</strong> · ' + esc(c.when) + '<br>Solicitudes ' + c.solFrom + ' → ' + c.solTo + ' · Efectivos ' + c.efeFrom + ' → ' + c.efeTo + '<br><span style="color:var(--muted);">Motivo: ' + esc(c.why) + ' · Corrigió: ' + esc(c.by) + '</span></li>';
+          }).join("") + '</ul></section>';
+      }
+      function viewManagerRanking(){
+        var list = session.role === "zona" ? ranked(employees) : ranked(employees.filter(function(e){ return e.store === session.store; }));
+        var rows = list.map(function(e, i){
+          return '<tr><td class="pos">#' + (i + 1) + '</td><td><strong>' + esc(e.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">' + esc(STORE_NAMES[e.store]) + ' · ' + esc(e.puesto) + '</span></td>' +
+            '<td class="num">' + e.solicitudes + '</td><td class="num">' + e.efectivos + '</td><td class="num"><strong>' + pct(e) + '%</strong></td></tr>';
+        }).join("");
+        return '<section class="card"><h2 class="serif">' + (session.role === "zona" ? "Ranking completo de la zona" : "Ranking de mi sucursal") + '</h2>' +
+          '<p class="hint">Con nombres: visible únicamente para gerencia financiera y gerencia de zona.</p>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th class="num">Solic.</th><th class="num">Efectivos</th><th class="num">% meta</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+      }
+      function viewValidate(){
+        var pend = pendingForManager();
+        var items = pend.length ? pend.map(function(r){
+          var e = byId(r.empId);
+          return '<div class="val-item"><div class="who-line">' + esc(e.name) + ' · No. ' + (e.num||"s/n") + '</div>' +
+            '<div class="what">' + esc(STORE_NAMES[e.store]) + ' · ' + typeLabel(r.type) + ' · reportado ' + r.time + '</div>' +
+            '<div class="row-actions"><button class="btn btn-gold" type="button" data-approve="' + r.id + '">Validar</button>' +
+            '<button class="btn btn-danger-ghost" type="button" data-reject="' + r.id + '">Rechazar</button></div></div>';
+        }).join("") : '<p class="empty">No hay reportes en espera. Cuando un colaborador reporta su efectividad, aparece aquí para validarla.</p>';
+        var preqs = pendingProfileForManager();
+        var pitems = preqs.length ? preqs.map(function(r){
+          var e = byId(r.empId);
+          return '<div class="val-item"><div class="who-line">' + esc(e.name) + ' · No. ' + (e.num||"s/n") + '</div>' +
+            '<div class="what">' + esc(STORE_NAMES[e.store]) + ' · pidió el cambio a las ' + esc(r.time) + '<br>' + reqSummary(r).map(function(p){ return esc(p); }).join("<br>") + '</div>' +
+            '<div class="row-actions"><button class="btn btn-gold" type="button" data-papprove="' + r.id + '">Aprobar cambio</button>' +
+            '<button class="btn btn-danger-ghost" type="button" data-preject="' + r.id + '">Rechazar</button></div></div>';
+        }).join("") : '<p class="empty">Sin cambios de datos por aprobar. Cuando un colaborador pide corregir su nombre, puesto o sucursal, aparece aquí: solo el gerente de su sucursal o el gerente de zona puede aprobarlo.</p>';
+        return '<section class="card"><h2 class="serif">Validación de reportes</h2>' +
+          '<p class="hint">Al validar, el reporte se suma al avance oficial del colaborador. Al rechazar, no se suma y el colaborador lo ve en su lista.</p>' + items + '</section>' +
+          '<section class="card"><h2 class="serif">Cambios de datos personales</h2>' +
+          '<p class="hint">Los datos ya capturados no se mueven sin aprobación de gerencia. Al aprobar, el cambio se aplica y queda en el registro de cambios.</p>' + pitems + '</section>';
+      }
+
+      /* ============ Liga de sucursales ============ */
+      function viewLiga(){
+        var rows = ligaRows("nuevos"), myStore = session.role === "zona" ? -1 : session.store;
+        var body = rows.map(function(r, i){
+          return '<tr' + (r.store === myStore ? ' class="me"' : '') + '><td class="pos">#' + (i + 1) + '</td><td>' + esc(r.name) + (r.store === myStore ? ' (mi sucursal)' : '') + '</td>' +
+            '<td class="num">' + r.solicitudes + '</td><td class="num">' + r.efectivos + '</td><td class="num">' + r.meta + '</td>' +
+            '<td class="col-bar"><div class="mini-bar"><div style="width:' + Math.min(r.avance, 100) + '%"></div></div></td><td class="num"><strong>' + r.avance + '%</strong></td></tr>';
+        }).join("");
+        return '<section class="card"><h2 class="serif">Liga de sucursales · Clientes nuevos</h2>' +
+          '<p class="hint">Se compite por tienda y clientes nuevos medidos en solicitudes y efectivos frente a la meta.</p>' +
+          '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Sucursal</th><th class="num">Solic.</th><th class="num">Efectivos</th><th class="num">Meta</th><th class="col-bar">Avance</th><th class="num">% meta</th></tr></thead><tbody>' + body + '</tbody></table></div></section>';
+      }
+
+      /* ============ Acciones ============ */
+      function doReport(type){
+        var me = session;
+        var r = { id: newId(), empId: me.id, type: type, time: nowTime(), status: "pendiente" };
+        reports.push(r);
+        me.reportedToday = true; me.online = true;
+        if (type === "efectivo") showFace("happy", "¡Cliente nuevo!", "Reportaste un cliente efectivo. Tu gerente lo valida y se suma a tu avance. Sigue así: ya llevas " + me.efectivos + " validados y este va en camino.");
+        else if (type === "solicitud") showFace("neutral", "Solicitud registrada", "Tu captación quedó reportada y en espera de validación. El siguiente paso es convertirla en cliente efectivo.");
+        else showFace("sad", "Reporte en cero", "Quedó registrado tu corte sin efectividad. El día aún no termina: sal de la zona de confort y ve por tu cliente efectivo.");
+        renderApp();
+      }
+      function bindView(){
+        document.querySelectorAll("[data-goto]").forEach(function(b){
+          b.addEventListener("click", function(){ currentTab = b.getAttribute("data-goto"); renderApp(); window.scrollTo(0, 0); });
+        });
+        document.querySelectorAll("[data-report]").forEach(function(b){
+          b.addEventListener("click", function(){ doReport(b.getAttribute("data-report")); });
+        });
+        document.querySelectorAll("[data-scope]").forEach(function(b){
+          b.addEventListener("click", function(){ rankScope = b.getAttribute("data-scope"); renderApp(); });
+        });
+        document.querySelectorAll("[data-cat]").forEach(function(b){
+          b.addEventListener("click", function(){ ligaCat = b.getAttribute("data-cat"); renderApp(); });
+        });
+        var pick = $("zonaStorePick");
+        if (pick) pick.addEventListener("change", function(){ zonaStore = parseInt(pick.value, 10); editingId = null; personEditId = null; confirmDeleteId = null; addingPerson = false; renderApp(); });
+        document.querySelectorAll("[data-access]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var e = byId(parseInt(b.getAttribute("data-access"), 10));
+            if (!e) return;
+            e.autorizado = !e.autorizado;
+            logChange((e.autorizado ? "Se autorizó el acceso de " : "Se retiró el acceso de ") + e.name + " · " + STORE_NAMES[e.store] + " · No. " + (e.num||"s/n"));
+            renderApp();
+            showFace("neutral", e.autorizado ? "Acceso autorizado" : "Acceso retirado",
+              e.autorizado ? e.name + " ya puede entrar con su número de empleado y crear su contraseña."
+                           : e.name + " ya no puede entrar; solo su gerente o el gerente de zona puede volver a autorizarlo.");
+          });
+        });
+        document.querySelectorAll("[data-edit]").forEach(function(b){
+          b.addEventListener("click", function(){ editingId = parseInt(b.getAttribute("data-edit"), 10); personEditId = null; confirmDeleteId = null; renderApp(); });
+        });
+        document.querySelectorAll("[data-cancel-edit]").forEach(function(b){
+          b.addEventListener("click", function(){ editingId = null; renderApp(); });
+        });
+        document.querySelectorAll("[data-save]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var e = byId(parseInt(b.getAttribute("data-save"), 10));
+            var sol = Math.max(0, parseInt($("edit-sol").value, 10) || 0);
+            var efe = Math.max(0, parseInt($("edit-efe").value, 10) || 0);
+            var why = $("edit-why").value.trim() || "Corrección por error humano";
+            corrections.push({ who: e.name + " · " + STORE_NAMES[e.store], when: nowTime(), solFrom: e.solicitudes, solTo: sol, efeFrom: e.efectivos, efeTo: efe, why: why, by: session.name });
+            e.solicitudes = sol; e.efectivos = efe; var nm = parseInt($("edit-meta").value, 10); if (nm > 0) e.meta = nm;
+            editingId = null; renderApp();
+            showFace("neutral", "Dato corregido", "Se actualizó el registro de " + e.name + " y la corrección quedó asentada con su motivo.");
+          });
+        });
+        document.querySelectorAll("[data-approve]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var r = reports.filter(function(x){ return x.id === parseInt(b.getAttribute("data-approve"), 10); })[0];
+            if (!r) return;
+            var e = byId(r.empId);
+            r.status = "validado";
+            if (r.type === "efectivo") e.efectivos += 1;
+            if (r.type === "solicitud") e.solicitudes += 1;
+            renderApp();
+          });
+        });
+        document.querySelectorAll("[data-reject]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var r = reports.filter(function(x){ return x.id === parseInt(b.getAttribute("data-reject"), 10); })[0];
+            if (r) r.status = "rechazado";
+            renderApp();
+          });
+        });
+        document.querySelectorAll("[data-add-toggle]").forEach(function(b){
+          b.addEventListener("click", function(){ addingPerson = true; renderApp(); });
+        });
+        document.querySelectorAll("[data-add-cancel]").forEach(function(b){
+          b.addEventListener("click", function(){ addingPerson = false; renderApp(); });
+        });
+        document.querySelectorAll("[data-add-save]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var name = $("add-name").value.trim();
+            if (name.length < 3) { showFace("sad", "Falta el nombre", "Escribe el nombre del colaborador para agregarlo a la plantilla."); return; }
+            var puesto = $("add-puesto").value;
+            var num8 = $("add-num").value.trim();
+            if (num8 && (!/^\d{8}$/.test(num8) || byNum(num8))) { showFace("sad", "Número inválido", "Debe tener 8 dígitos y no estar repetido."); return; }
+            var store = session.role === "zona" ? parseInt($("add-store").value, 10) : session.store;
+            var person = { id: newId(), num: num8, name: name, store: store, puesto: puesto, meta: METAS[puesto], solicitudes: 0, efectivos: 0, role: "colaborador", online: false, reportedToday: false, captured: false, autorizado: true };
+            employees.push(person); everyone.push(person);
+            logChange("Se agregó a " + name + " (" + puesto + ") a " + STORE_NAMES[store] + " · No. " + (person.num||"s/n") + " · con acceso autorizado por gerencia");
+            addingPerson = false; renderApp();
+            showFace("neutral", "Colaborador agregado", name + " ya está en la plantilla de " + STORE_NAMES[store] + (person.num ? " con el No. " + person.num + "." : ".") + " Entra con sus 8 dígitos y crea su contraseña.");
+          });
+        });
+        document.querySelectorAll("[data-person]").forEach(function(b){
+          b.addEventListener("click", function(){ personEditId = parseInt(b.getAttribute("data-person"), 10); editingId = null; confirmDeleteId = null; renderApp(); });
+        });
+        document.querySelectorAll("[data-pcancel]").forEach(function(b){
+          b.addEventListener("click", function(){ personEditId = null; renderApp(); });
+        });
+        document.querySelectorAll("[data-psave]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var e = byId(parseInt(b.getAttribute("data-psave"), 10));
+            if (!e) return;
+            var name = $("p-name").value.trim();
+            if (name.length < 3) { showFace("sad", "Falta el nombre", "El nombre del colaborador no puede quedar vacío."); return; }
+            var puesto = $("p-puesto").value;
+            var nn = $("p-num").value.trim();
+            if (nn && !/^\d{8}$/.test(nn)) { showFace("sad", "Número inválido", "El número de empleado debe tener 8 dígitos."); return; }
+            if (nn && byNum(nn) && byNum(nn) !== e) { showFace("sad", "Número repetido", "Ese número ya pertenece a otra persona."); return; }
+            var changes = [];
+            if (nn !== (e.num || "")) { changes.push("No. empleado: " + (e.num || "s/n") + " → " + (nn || "s/n")); e.num = nn; }
+            if (name !== e.name) changes.push("nombre: " + e.name + " → " + name);
+            if (puesto !== e.puesto) changes.push("puesto: " + e.puesto + " → " + puesto);
+            e.name = name;
+            if (puesto !== e.puesto){ e.puesto = puesto; e.meta = METAS[puesto]; }
+            if (session.role === "zona"){
+              var ns = parseInt($("p-store").value, 10);
+              if (ns !== e.store){ changes.push("sucursal: " + STORE_NAMES[e.store] + " → " + STORE_NAMES[ns]); e.store = ns; }
+            }
+            logChange("Se editó a " + e.name + " · " + STORE_NAMES[e.store] + (changes.length ? " · " + changes.join(" · ") : " · sin cambios"));
+            personEditId = null; renderApp();
+            showFace("neutral", "Datos actualizados", "La ficha de " + e.name + " quedó actualizada y el cambio se registró.");
+          });
+        });
+        document.querySelectorAll("[data-del]").forEach(function(b){
+          b.addEventListener("click", function(){ confirmDeleteId = parseInt(b.getAttribute("data-del"), 10); personEditId = null; editingId = null; renderApp(); });
+        });
+        document.querySelectorAll("[data-del-cancel]").forEach(function(b){
+          b.addEventListener("click", function(){ confirmDeleteId = null; renderApp(); });
+        });
+        document.querySelectorAll("[data-md-save]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var me = session;
+            var name = $("md-name").value.trim().replace(/\s+/g, " ");
+            if (name.split(" ").length < 2) { showFace("sad", "Nombre incompleto", "Escribe tu nombre completo: nombre y apellidos."); return; }
+            var puesto = $("md-puesto").value;
+            var store = parseInt($("md-store").value, 10);
+            if (name === me.name && puesto === me.puesto && store === me.store) { showFace("neutral", "Sin cambios", "Tus datos quedaron igual: no hay nada que aprobar."); return; }
+            profileRequests.push({ id: newId(), empId: me.id, fromName: me.name, toName: name, fromPuesto: me.puesto, toPuesto: puesto, fromStore: me.store, toStore: store, time: nowTime(), status: "pendiente" });
+            renderApp();
+            showFace("neutral", "Solicitud enviada", "Tu cambio quedó en espera. Lo aprueba tu gerente de sucursal o el gerente de zona; en cuanto lo aprueben, tus datos se actualizan.");
+          });
+        });
+        document.querySelectorAll("[data-papprove]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var r = profileRequests.filter(function(x){ return x.id === parseInt(b.getAttribute("data-papprove"), 10); })[0];
+            if (!r) return;
+            var e = byId(r.empId);
+            if (!e) return;
+            e.name = r.toName;
+            if (r.toPuesto !== e.puesto){ e.puesto = r.toPuesto; e.meta = METAS[r.toPuesto]; }
+            e.store = r.toStore;
+            r.status = "validado";
+            logChange("Se aprobó el cambio de datos de " + e.name + " · " + reqSummary(r).join(" · "));
+            renderApp();
+            showFace("neutral", "Cambio aprobado", "Los datos de " + e.name + " ya quedaron actualizados y el cambio se registró.");
+          });
+        });
+        document.querySelectorAll("[data-preject]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var r = profileRequests.filter(function(x){ return x.id === parseInt(b.getAttribute("data-preject"), 10); })[0];
+            if (r) r.status = "rechazado";
+            renderApp();
+          });
+        });
+        document.querySelectorAll("[data-del-confirm]").forEach(function(b){
+          b.addEventListener("click", function(){
+            var id = parseInt(b.getAttribute("data-del-confirm"), 10);
+            var e = byId(id);
+            if (!e) return;
+            employees = employees.filter(function(x){ return x.id !== id; });
+            everyone = everyone.filter(function(x){ return x.id !== id; });
+            reports = reports.filter(function(r){ return r.empId !== id; });
+            profileRequests = profileRequests.filter(function(r){ return r.empId !== id; });
+            delete passwords[id];
+            logChange("Se eliminó a " + e.name + " (" + e.puesto + ") de " + STORE_NAMES[e.store] + " · No. " + (e.num||"s/n"));
+            confirmDeleteId = null; renderApp();
+            showFace("neutral", "Colaborador eliminado", e.name + " salió de la plantilla y la eliminación quedó registrada.");
+          });
+        });
+      }
+    })();
+    </script>
+  </body>
+</html>
