@@ -402,7 +402,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       var session = null; /* persona actual */
       var SUPABASE_URL = "https://bukaihdljlfpkakpqmoh.supabase.co", SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1a2FpaGRsamxmcGtha3BxbW9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NjEzMDQsImV4cCI6MjExMTIzNzMwNH0.QWU1nj0AlEj0gXo_AjnFHtyYXfQzTcI6_CLVRnaJvXg";
       var sb = (window.supabase && /^https:/.test(SUPABASE_URL)) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-      var sbMe = null, sbUid = null, sbBusy = false, sbAgain = false, sbChan = null, sbT = null, storeTotals = {}, sbSynced = { people: {}, app_reports: {}, app_requests: {}, app_log: {} };
+      var sbBase = {}, sbMe = null, sbUid = null, sbBusy = false, sbAgain = false, sbChan = null, sbT = null, storeTotals = {}, sbSynced = { people: {}, app_reports: {}, app_requests: {}, app_log: {} };
       function rowToObj(r){ return { id: Number(r.id), num: r.num || "", name: r.name, store: r.store, puesto: r.puesto, role: r.role, autorizado: r.autorizado, meta: r.meta, solicitudes: r.solicitudes, efectivos: r.efectivos, email: r.email || "", captured: true, online: false, reportedToday: false }; }
       function personRow(p){ return { id: p.id, num: p.num || null, name: p.name, store: p.store, puesto: p.puesto, role: p.role, autorizado: !!p.autorizado, meta: p.meta, solicitudes: p.solicitudes, efectivos: p.efectivos, email: p.email || null }; }
       async function jt(tbl){ var d = (await sb.from(tbl).select("data").limit(5000)).data || []; var arr = d.map(function(x){ return x.data; }); sbSynced[tbl] = {}; arr.forEach(function(it){ sbSynced[tbl][it.id] = JSON.stringify(it); }); return arr; }
@@ -419,7 +419,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           var rows = (await sb.from("people").select("*").limit(5000)).data || [];
           employees = rows.filter(function(r){ return r.role === "colaborador"; }).map(rowToObj);
           managers = rows.filter(function(r){ return r.role !== "colaborador"; }).map(rowToObj);
-          employees.concat(managers).forEach(function(p){ sbSynced.people[p.id] = JSON.stringify(personRow(p)); });
+          sbBase = {}; employees.concat(managers).forEach(function(p){ sbSynced.people[p.id] = JSON.stringify(personRow(p)); sbBase[p.id] = { s: p.solicitudes, e: p.efectivos }; });
         }
         everyone = employees.concat(managers);
         reports = await jt("app_reports"); profileRequests = await jt("app_requests"); corrections = mine.role === "colaborador" ? [] : await jt("app_log");
@@ -436,9 +436,20 @@ tr.hid td{color:var(--muted,#777)}</style>
         sbBusy = true;
         try {
           if (sbMe.role !== "colaborador"){
-            var rows = [], seen = {};
-            employees.concat(managers).forEach(function(p){ seen[p.id] = 1; var r = personRow(p), j = JSON.stringify(r); if (sbSynced.people[p.id] !== j){ rows.push(r); sbSynced.people[p.id] = j; } });
+            var rows = [], seen = {}, ledg = [];
+            employees.concat(managers).forEach(function(p){
+              seen[p.id] = 1; var r = personRow(p), j = JSON.stringify(r);
+              if (sbSynced.people[p.id] !== j){
+                rows.push(r); sbSynced.people[p.id] = j;
+                if (p.role !== "zona"){
+                  var b = sbBase[p.id] || { s: p.solicitudes, e: p.efectivos }, ds = p.solicitudes - b.s, de = p.efectivos - b.e;
+                  if (ds || de) ledg.push({ id: newId(), emp_id: p.id, store: p.store, day: ymd(new Date()), ds: ds, de: de, by_name: sbMe.name });
+                  sbBase[p.id] = { s: p.solicitudes, e: p.efectivos };
+                }
+              }
+            });
             if (rows.length){ var u = await sb.from("people").upsert(rows); if (u.error) throw u.error; }
+            if (ledg.length){ var lg = await sb.from("prod_ledger").insert(ledg); if (lg.error) throw lg.error; }
             var gone = Object.keys(sbSynced.people).filter(function(i){ return !seen[i]; });
             if (gone.length){ await sb.from("people").delete().in("id", gone); gone.forEach(function(i){ delete sbSynced.people[i]; }); }
           }
@@ -456,7 +467,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       }
       function subscribeRT(){ if (sbChan) return; sbChan = sb.channel("rk").on("postgres_changes", { event: "*", schema: "public" }, function(){ clearTimeout(sbT); sbT = setTimeout(refreshAll, 1200); }).subscribe(); }
       var peopleDoc = null, peopleReady = false, peopleExists = false, synced = {};
-      function newId(){ return Date.now() * 10 + Math.floor(Math.random() * 10); }
+      var _nid = 0; function newId(){ _nid = (_nid + 1) % 1000; return Date.now() * 1000 + _nid; }
       var KEY = "ranking_prod_xalapa2_v2", dbDoc = null, lastT = 0, applyingRemote = false, regNum = null, regPass = null;
       function snap(){ return { employees: employees, managers: managers, reports: reports, corrections: corrections, profileRequests: profileRequests, nextId: nextId, nextReportId: nextReportId, nextProfileReqId: nextProfileReqId, passwords: passwords, t: Date.now() }; }
       function applySnap(s, light){
@@ -711,7 +722,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       });
 
       /* ============ Marco de la app ============ */
-      var ICONS = { cuenta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
+      var ICONS = { acum: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>', cuenta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
         inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>',
         reportar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
         ranking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
@@ -722,7 +733,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       };
       function tabsFor(role){
         if (role === "colaborador") return [["inicio","Inicio"],["reportar","Reportar"],["ranking","Mi ranking"],["datos","Mis datos"],["liga","Liga"]];
-        return [["equipo","Equipo"],["validar","Validar"],["ranking","Ranking"],["liga","Liga"],["cuenta","Mi cuenta"]];
+        return [["equipo","Equipo"],["validar","Validar"],["ranking","Ranking"],["acum","Acumulado"],["liga","Liga"],["cuenta","Mi cuenta"]];
       }
       function pendingForManager(){
         if (!session) return [];
@@ -759,6 +770,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         else if (currentTab === "validar") root.innerHTML = viewValidate();
         else if (currentTab === "datos") root.innerHTML = viewMyData() + accountCard();
         else if (currentTab === "cuenta") root.innerHTML = accountCard();
+        else if (currentTab === "acum") root.innerHTML = viewAcum();
         else if (currentTab === "liga") root.innerHTML = viewLiga();
         bindView();
       }
@@ -770,7 +782,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           '<div class="progress-cap"><span>' + e.efectivos + ' de ' + e.meta + ' clientes nuevos</span><span>' + pct(e) + '% de tu meta</span></div>';
       }
       function statGrid(e){
-        return '<div class="stat-grid"><div class="stat"><div class="k">Solicitudes</div><div class="v">' + e.solicitudes + '</div><div class="s">Captación de clientes nuevos</div></div><div class="stat"><div class="k">Efectivos</div><div class="v">' + e.efectivos + '</div><div class="s">Tarjetas entregadas</div></div>' +
+        return monthBanner() + '<div class="stat-grid"><div class="stat"><div class="k">Solicitudes</div><div class="v">' + e.solicitudes + '</div><div class="s">Captación de clientes nuevos</div></div><div class="stat"><div class="k">Efectivos</div><div class="v">' + e.efectivos + '</div><div class="s">Tarjetas entregadas</div></div>' +
           '<div class="stat"><div class="k">Meta</div><div class="v">' + e.meta + '</div><div class="s">Clientes nuevos del periodo</div></div>' +
           '<div class="stat"><div class="k">Avance</div><div class="v">' + pct(e) + '%</div><div class="s">Efectivos / meta</div></div></div>';
       }
@@ -1132,6 +1144,117 @@ tr.hid td{color:var(--muted,#777)}</style>
       }
       function refreshPeople(){ if (!peopleDoc) return Promise.resolve(); return peopleDoc.get().then(function(sn){ if (sn.exists) applyPeople(sn.data()); }).catch(function(){}); }
       
+      var MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+      var METAS_STD = JSON.parse(JSON.stringify(METAS));
+      function pad(n){ return (n < 10 ? "0" : "") + n; }
+      function ymd(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+      function monthLabel(d){ d = d || new Date(); var s = MESES[d.getMonth()] + " " + d.getFullYear(); return s.charAt(0).toUpperCase() + s.slice(1); }
+      function monthBanner(){
+        var d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        return '<div class="card" style="padding:12px 16px;margin-bottom:12px;"><strong>' + monthLabel(d) + '</strong><br><span class="hint">Días restantes del mes: <strong>' + (last - d.getDate() + 1) + '</strong> (incluye hoy)</span></div>';
+      }
+      var ztConf = null, ztMonth = "";
+      function zonaTools(){
+        if (session.role !== "zona") return "";
+        var rows = PUESTOS.map(function(p){ return '<div class="field"><label>' + esc(p) + '</label><input type="number" min="1" data-mt="' + esc(p) + '" value="' + METAS[p] + '"></div>'; }).join("");
+        var nd = new Date(), mv = ztMonth || (nd.getFullYear() + "-" + pad(nd.getMonth() + 1));
+        var yn = function(ok, no, txt){ return '<p class="hint" style="color:#a33;"><strong>' + txt + '</strong></p><div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="' + ok + '">Sí, continuar</button><button class="btn btn-ghost" type="button" data-zt="cancel">Cancelar</button></div>'; };
+        return '<section class="card"><h2 class="serif">Metas y cierre de mes · ' + monthLabel() + '</h2>' +
+          '<p class="hint">Cambia la meta por puesto y aplícala a todos los colaboradores de ese puesto. La meta de una persona se edita en su ficha.</p>' +
+          '<div class="edit-grid">' + rows + '</div>' +
+          '<div class="row-actions"><button class="btn btn-gold" type="button" data-zt="metas">Aplicar metas</button><button class="btn btn-soft" type="button" data-zt="metasreset">Restablecer metas estándar</button></div>' +
+          '<h3 class="serif" style="margin-top:18px;">Cerrar el mes</h3><p class="hint">Guarda el avance en el histórico y pone en cero solicitudes y efectivos de toda la zona.</p>' +
+          '<div class="field"><label>Mes que se cierra</label><input type="month" id="zt-month" value="' + mv + '"></div>' +
+          (ztConf === "close" ? yn("closeok", "", "Se archivará el mes y se borrará TODO el avance de la zona. No se puede deshacer.") : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="close">Cerrar mes y poner todo en cero</button></div>') +
+          '<h3 class="serif" style="margin-top:18px;">Registro de cambios</h3>' +
+          (ztConf === "wipe" ? yn("wipeok", "", "Se borrarán todos los registros de cambios.") : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="wipe">Borrar registro de cambios</button></div>') + '</section>';
+      }
+      async function closeMonth(){
+        var month = ztMonth || ymd(new Date()).slice(0, 7);
+        var rows = employees.concat(managers).filter(function(p){ return p.role !== "zona"; }).map(function(p){ return { id: newId(), month: month, emp_id: p.id, num: p.num || null, name: p.name, store: p.store, puesto: p.puesto, solicitudes: p.solicitudes, efectivos: p.efectivos, meta: p.meta }; });
+        var r = await sb.from("prod_history").insert(rows);
+        if (r.error) { showFace("sad", "No se pudo archivar", r.error.message); return; }
+        employees.concat(managers).forEach(function(p){ p.solicitudes = 0; p.efectivos = 0; sbBase[p.id] = { s: 0, e: 0 }; });
+        reports = []; ztConf = null; logChange("Cierre de mes " + month + ": avance archivado y puesto en cero");
+        renderApp(); showFace("happy", "Mes cerrado", "El avance de " + month + " quedó en el histórico.");
+      }
+      document.addEventListener("click", function(ev){
+        var t = ev.target.closest && ev.target.closest("[data-zt]"); if (!t || !session || session.role !== "zona") return;
+        var a = t.getAttribute("data-zt");
+        if (a === "metas" || a === "metasreset"){
+          var cnt = 0;
+          PUESTOS.forEach(function(p){
+            var el = document.querySelector('[data-mt="' + p + '"]'), v = a === "metasreset" ? METAS_STD[p] : parseInt(el && el.value, 10);
+            if (v > 0){ METAS[p] = v; employees.forEach(function(e){ if (e.puesto === p){ e.meta = v; cnt++; } }); }
+          });
+          logChange((a === "metasreset" ? "Metas restablecidas a las estándar" : "Metas por puesto actualizadas") + " (" + cnt + " colaboradores)");
+          renderApp(); showFace("happy", "Metas actualizadas", cnt + " colaboradores actualizados."); return;
+        }
+        if (a === "close") { ztMonth = ($("zt-month") || {}).value || ""; ztConf = "close"; }
+        else if (a === "wipe") ztConf = "wipe";
+        else if (a === "cancel") ztConf = null;
+        else if (a === "wipeok") { corrections = []; ztConf = null; }
+        else if (a === "closeok") { closeMonth(); return; }
+        renderApp();
+      });
+      var acMode = "dia", acDate = ymd(new Date()), acStore = -1, acMonth = ymd(new Date()).slice(0, 7), acRes = null;
+      function acRange(){
+        var d = new Date(acDate + "T12:00:00");
+        if (acMode === "dia") return [acDate, acDate, "Diario · " + acDate];
+        if (acMode === "semana"){ var a = new Date(d); a.setDate(d.getDate() - ((d.getDay() + 6) % 7)); var b = new Date(a); b.setDate(a.getDate() + 6); return [ymd(a), ymd(b), "Semanal · " + ymd(a) + " al " + ymd(b)]; }
+        return [ymd(new Date(d.getFullYear(), d.getMonth(), 1)), ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0)), "Mensual · " + monthLabel(d)];
+      }
+      async function acRun(){
+        if (acMode === "hist" ? !acMonth : !acDate) { showFace("sad", "Falta la fecha", "Elige una fecha o un mes."); return; }
+        var st = session.role === "zona" ? acStore : session.store;
+        try {
+          if (acMode === "hist"){
+            var q = sb.from("prod_history").select("*").eq("month", acMonth).limit(5000); if (st >= 0) q = q.eq("store", st);
+            var hd = (await q).data || [];
+            acRes = { hist: true, label: "Histórico · " + acMonth, rows: hd.map(function(x){ return { name: x.name, num: x.num, store: x.store, puesto: x.puesto, s: x.solicitudes, e: x.efectivos, meta: x.meta }; }) };
+          } else {
+            var rg = acRange(), q2 = sb.from("prod_ledger").select("emp_id,store,ds,de").gte("day", rg[0]).lte("day", rg[1]).limit(20000); if (st >= 0) q2 = q2.eq("store", st);
+            var d = (await q2).data || [], by = {};
+            d.forEach(function(x){ var o = by[x.emp_id] || (by[x.emp_id] = { id: x.emp_id, store: x.store, s: 0, e: 0 }); o.s += x.ds; o.e += x.de; });
+            acRes = { hist: false, label: rg[2], rows: Object.keys(by).map(function(k){ var o = by[k], p = byId(Number(o.id)); return { name: p ? p.name : "(ex colaborador)", num: p ? p.num : "", store: o.store, puesto: p ? p.puesto : "", s: o.s, e: o.e, meta: p ? p.meta : 0 }; }) };
+          }
+          acRes.rows.sort(function(a, b){ return b.e - a.e || b.s - a.s; });
+        } catch (e) { showFace("sad", "No se pudo consultar", String(e && e.message || e)); return; }
+        renderApp();
+      }
+      function viewAcum(){
+        var z = session.role === "zona";
+        var modes = [["dia", "Diario"], ["semana", "Semanal"], ["mes", "Mensual"], ["hist", "Histórico"]];
+        var mb = modes.map(function(m){ return '<button class="btn ' + (acMode === m[0] ? "btn-gold" : "btn-soft") + '" type="button" data-ac="mode" data-v="' + m[0] + '">' + m[1] + '</button>'; }).join("");
+        var inp = acMode === "hist" ? '<div class="field"><label>Mes</label><input type="month" id="ac-month" value="' + acMonth + '"></div>' : '<div class="field"><label>Fecha</label><input type="date" id="ac-date" value="' + acDate + '"></div>';
+        var sel = z ? '<div class="field"><label>Sucursal</label><select id="ac-store"><option value="-1"' + (acStore === -1 ? " selected" : "") + '>Toda la zona</option>' + STORE_NAMES.map(function(n, i){ return '<option value="' + i + '"' + (acStore === i ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("") + '</select></div>' : "";
+        var res = "";
+        if (acRes){
+          var tS = 0, tE = 0;
+          var body = acRes.rows.map(function(r, i){ tS += r.s; tE += r.e; return '<tr><td class="pos">#' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(STORE_NAMES[r.store] || "") + '</td><td>' + esc(r.puesto) + '</td><td class="num">' + r.s + '</td><td class="num">' + r.e + '</td></tr>'; }).join("");
+          res = '<h3 class="serif" style="margin-top:14px;">' + esc(acRes.label) + '</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Sucursal</th><th>Puesto</th><th class="num">Solic.</th><th class="num">Efect.</th></tr></thead><tbody>' +
+            (body || '<tr><td colspan="6">Sin movimientos en este periodo.</td></tr>') + '<tr><td></td><td><strong>TOTAL</strong></td><td></td><td></td><td class="num"><strong>' + tS + '</strong></td><td class="num"><strong>' + tE + '</strong></td></tr></tbody></table></div>' +
+            '<div class="row-actions"><button class="btn btn-gold" type="button" data-ac="pdf">Exportar PDF</button></div>';
+        }
+        return '<section class="card"><h2 class="serif">Acumulado e histórico</h2><p class="hint">Consulta lo capturado por día, semana o mes, o el histórico de meses cerrados.</p><div class="row-actions">' + mb + '</div>' + sel + inp + '<div class="row-actions"><button class="btn btn-primary" type="button" data-ac="run">Consultar</button></div>' + res + '</section>';
+      }
+      function acPdf(){
+        if (!acRes || !window.jspdf) { showFace("sad", "PDF no disponible", "Primero consulta y revisa tu conexión."); return; }
+        try {
+          var doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), tS = 0, tE = 0;
+          doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text("PRODUCCIÓN CN · " + acRes.label, 40, 32);
+          var head = ["#", "Colaborador", "No. empleado", "Sucursal", "Puesto", "Solic.", "Efectivos"]; if (acRes.hist) head.push("Meta", "% meta");
+          var body = acRes.rows.map(function(r, i){ tS += r.s; tE += r.e; var row = [i + 1, r.name, r.num || "s/n", (STORE_NAMES[r.store] || "").replace("Sucursal ", ""), r.puesto, r.s, r.e]; if (acRes.hist) row.push(r.meta, (r.meta ? Math.round(r.e / r.meta * 100) : 0) + "%"); return row; });
+          doc.autoTable({ startY: 46, head: [head], body: body, foot: [["", "TOTAL", "", "", "", tS, tE].concat(acRes.hist ? ["", ""] : [])], styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [23, 69, 126] }, footStyles: { fillColor: [220, 232, 246], textColor: 20 }, margin: { left: 40, right: 40, top: 46, bottom: 40 } });
+          saveFile("Produccion_" + acRes.label.replace(/[^A-Za-z0-9]+/g, "_") + ".pdf", doc.output("blob"));
+        } catch (err) { showFace("sad", "No se pudo crear el PDF", String(err && err.message || err)); }
+      }
+      document.addEventListener("change", function(ev){ var t = ev.target; if (t.id === "ac-date") acDate = t.value; else if (t.id === "ac-month") acMonth = t.value; else if (t.id === "ac-store") acStore = parseInt(t.value, 10); });
+      document.addEventListener("click", function(ev){
+        var t = ev.target.closest && ev.target.closest("[data-ac]"); if (!t || !session || session.role === "colaborador") return;
+        var a = t.getAttribute("data-ac");
+        if (a === "mode") { acMode = t.getAttribute("data-v"); acRes = null; renderApp(); } else if (a === "run") acRun(); else if (a === "pdf") acPdf();
+      });
       if (!sb) setSync(false); else setSync(true);
       function viewTeam(){
         if (session.role === "zona"){
@@ -1139,7 +1262,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           var team = ranked(employees.filter(function(e){ return e.store === zonaStore; }));
           return '<section class="card"><h2 class="serif">Equipo por sucursal</h2><p class="hint">Como gerente de zona administras la plantilla de las 11 sucursales: agrega, edita o elimina colaboradores y corrige cifras por error humano. También autorizas o retiras el acceso de cada colaborador: sin autorización de gerencia, nadie entra. Todo cambio queda registrado.</p>' +
             '<label class="hidden" for="zonaStorePick">Sucursal</label><select class="store-pick" id="zonaStorePick">' + opts + '</select>' +
-            addPersonForm() + teamTable(team, true) + '</section>' + viewManagers() + correctionsCard();
+            addPersonForm() + teamTable(team, true) + '</section>' + viewManagers() + zonaTools() + correctionsCard();
         }
         var mine = ranked(employees.filter(function(e){ return e.store === session.store; }));
         return '<section class="card"><h2 class="serif">Mi equipo · ' + esc(STORE_NAMES[session.store]) + '</h2>' +
