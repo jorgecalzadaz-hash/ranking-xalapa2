@@ -1036,15 +1036,18 @@ tr.hid td{color:var(--muted,#777)}</style>
         return '<section class="card"><h2 class="serif">Gerentes financieros y de zona</h2><p class="hint">' + gc + ' gerentes financieros registrados para ' + STORE_NAMES.length + ' sucursales.</p><div class="row-actions"><button class="btn btn-gold" type="button" data-mg="new">Agregar gerente</button></div><div class="tbl-wrap"><table><tbody>' + nw + rows + '</tbody></table></div></section>';
       }
       function pdfBar(){
+        if (!pdfEdited) pdfAuto();
         var z = session.role === "zona";
         return '<section class="card"><h2 class="serif">Reportes en PDF</h2><div class="row-actions">' +
           (z ? '<select class="store-pick" id="pdfPick" aria-label="Sucursal">' + storeOptions(zonaStore || 0) + '</select>' : '') +
-          '<label class="hint" for="pdfDias">Días del periodo</label><input type="number" id="pdfDias" min="1" value="' + pdfD + '" style="width:70px"><label class="hint" for="pdfTrans">Días transcurridos</label><input type="number" id="pdfTrans" min="0" value="' + pdfT + '" style="width:70px">' +
+          '<label class="hint" for="pdfDias">Días del periodo</label><input type="number" id="pdfDias" min="1" value="' + pdfD + '" style="width:70px"><label class="hint" for="pdfTrans">Días transcurridos</label><input type="number" id="pdfTrans" min="0" value="' + pdfT + '" style="width:70px"><p class="hint" style="width:100%;">Se llenan solos con el mes en curso (' + monthLabel() + '). Puedes cambiarlos.</p>' +
           '<button class="btn btn-gold" type="button" data-pdf="store">PDF de ' + (z ? 'la sucursal' : esc(STORE_NAMES[session.store])) + '</button>' +
           (z ? '<button class="btn btn-soft" type="button" data-pdf="zona">PDF de toda la zona</button><button class="btn btn-soft" type="button" data-pdf="backup">Respaldo (.json)</button>' : '') + '</div></section>';
       }
-      var pdfD = 45, pdfT = 30;
-      document.addEventListener("input", function(ev){ if (ev.target.id === "pdfDias") pdfD = parseInt(ev.target.value, 10) || 45; if (ev.target.id === "pdfTrans") pdfT = parseInt(ev.target.value, 10) || 0; });
+      var pdfD = 30, pdfT = 1, pdfEdited = false;
+      function pdfAuto(){ var d = new Date(); pdfD = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); pdfT = d.getDate(); }
+      pdfAuto();
+      document.addEventListener("input", function(ev){ if (ev.target.id === "pdfDias") { pdfD = parseInt(ev.target.value, 10) || pdfD; pdfEdited = true; } if (ev.target.id === "pdfTrans") { pdfT = parseInt(ev.target.value, 10) || 0; pdfEdited = true; } });
       function saveFile(name, blob){
         var fb = function(){ try { var u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 4000); } catch (e) {} };
         if (window.claude && claude.use) claude.use("downloads").then(function(d){
