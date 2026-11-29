@@ -1144,7 +1144,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         var me = session, mgr = me.role === "zona";
         return '<section class="card"><h2 class="serif">Mi cuenta</h2><p class="hint">Tus datos personales de acceso. El número de empleado solo lo cambia la gerencia.</p><div class="edit-grid">' +
           (mgr ? '<div class="field"><label for="ac-name">Nombre</label><input id="ac-name" value="' + esc(me.name) + '"></div>' : '') +
-          '<div class="field"><label for="ac-mail">Correo electrónico</label><input id="ac-mail" type="email" disabled value="' + esc(me.email || "") + '"></div>' +
+          '<div class="field"><label for="ac-mail">Correo electrónico</label><input id="ac-mail" type="email"' + (me.role === "zona" ? "" : " disabled") + ' value="' + esc(me.email || "") + '"></div>' +
           '<div class="field"><label for="ac-pass">Nueva contraseña (opcional, mínimo 6)</label><input id="ac-pass" type="password" autocomplete="new-password"></div></div>' +
           (me.role === "colaborador" ? pushBox() : "") + '<div class="row-actions"><button class="btn btn-gold" type="button" data-acc="save">Guardar mis datos</button></div></section>';
       }
@@ -1154,9 +1154,14 @@ tr.hid td{color:var(--muted,#777)}</style>
         if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { showFace("sad", "Correo inválido", "Revisa tu correo electrónico."); return; }
         if (pw && pw.length < 6) { showFace("sad", "Contraseña corta", "Usa mínimo 6 caracteres."); return; }
         if (nmEl){ var nm = nmEl.value.trim().replace(/\s+/g, " "); if (nm.length < 2) { showFace("sad", "Nombre incompleto", "Escribe tu nombre."); return; } if (nm !== me.name){ logChange("Datos personales: " + me.name + " → " + nm); me.name = nm; } }
-        me.email = mail;
         var done = function(){ renderApp(); showFace("happy", "Datos guardados", "Tu información se actualizó."); };
-        if (pw) sb.auth.updateUser({ password: pw }).then(function(r){ if (r.error) showFace("sad", "No se pudo cambiar", r.error.message); else done(); }); else done();
+        var savePw = function(){ if (pw) sb.auth.updateUser({ password: pw }).then(function(r){ if (r.error) showFace("sad", "No se pudo cambiar", r.error.message); else done(); }); else done(); };
+        if (me.role === "zona" && mail && mail !== (me.email || "")) {
+          sb.rpc("admin_set_email", { p_num: me.num, p_email: mail }).then(function(r){
+            if (r.error) { showFace("sad", "No se pudo cambiar el correo", /correo_en_uso/.test(r.error.message) ? "Ese correo ya lo usa otra cuenta." : /correo_invalido/.test(r.error.message) ? "Correo no válido." : r.error.message); return; }
+            me.email = mail; savePw();
+          });
+        } else savePw();
       });
       function setSync(ok){ var el = $("syncState"); if (!el) return; el.textContent = ok ? "☁ Conectado a la nube" : "⚠ Sin conexión a la base de datos. Revisa tu internet o la configuración de Supabase."; el.style.color = ok ? "#1b6b3a" : "#a33"; }
       function pj(p){ var o = {}; for (var k in p) if (k !== "u" && k !== "online" && k !== "reportedToday") o[k] = p[k]; o.ph = passwords[p.id] || null; return JSON.stringify(o); }
