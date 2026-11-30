@@ -511,12 +511,12 @@ tr.hid td{color:var(--muted,#777)}</style>
       /* ============ Utilidades ============ */
       function $(id){ return document.getElementById(id); }
       function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
-      function pct(e){ return e.meta > 0 ? Math.round(e.efectivos / e.meta * 100) : 0; }
+      function pct(e){ return e.meta > 0 ? Math.round(e.solicitudes / e.meta * 100) : 0; }
       function conv(e){ return e.solicitudes > 0 ? Math.round(e.efectivos / e.solicitudes * 100) : 0; }
       function byId(id){ for (var i = 0; i < everyone.length; i++) if (everyone[i].id === id) return everyone[i]; return null; }
       function nowTime(){ return new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }); }
       function ranked(list){
-        return list.slice().sort(function(a, b){ if (a.rk != null && b.rk != null) return a.rk - b.rk; return pct(b) - pct(a) || b.efectivos - a.efectivos || b.solicitudes - a.solicitudes || a.id - b.id; });
+        return list.slice().sort(function(a, b){ if (a.rk != null && b.rk != null) return a.rk - b.rk; return pct(b) - pct(a) || b.solicitudes - a.solicitudes || b.efectivos - a.efectivos || a.id - b.id; });
       }
       function myRank(me){
         var all = ranked(employees);
@@ -528,7 +528,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       }
       function storeAgg(si){
         var t = storeTotals[si] || { n: 0, sol: 0, efe: 0, meta: 0 };
-        return { store: si, name: STORE_NAMES[si], team: t.n, solicitudes: t.sol, efectivos: t.efe, meta: t.meta, colocacion: 0, avance: t.meta > 0 ? Math.round(t.efe / t.meta * 100) : 0, nps: 0 };
+        return { store: si, name: STORE_NAMES[si], team: t.n, solicitudes: t.sol, efectivos: t.efe, meta: t.meta, colocacion: 0, avance: t.meta > 0 ? Math.round(t.sol / t.meta * 100) : 0, nps: 0 };
       }
       function storeAggOld(si){
         var team = employees.filter(function(e){ return e.store === si; });
@@ -814,12 +814,12 @@ tr.hid td{color:var(--muted,#777)}</style>
       function progressBlock(e){
         var p = Math.min(pct(e), 100);
         return '<div class="progress" role="img" aria-label="Avance de meta: ' + pct(e) + '%"><div style="width:' + p + '%"></div></div>' +
-          '<div class="progress-cap"><span>' + e.efectivos + ' de ' + e.meta + ' clientes nuevos</span><span>' + pct(e) + '% de tu meta</span></div>';
+          '<div class="progress-cap"><span>' + e.solicitudes + ' de ' + e.meta + ' solicitudes</span><span>' + pct(e) + '% de tu meta</span></div>';
       }
       function statGrid(e){
         return monthBanner() + '<div class="stat-grid"><div class="stat"><div class="k">Solicitudes</div><div class="v">' + e.solicitudes + '</div><div class="s">Captación de clientes nuevos</div></div><div class="stat"><div class="k">Efectivos</div><div class="v">' + e.efectivos + '</div><div class="s">Tarjetas entregadas</div></div>' +
           '<div class="stat"><div class="k">Meta</div><div class="v">' + e.meta + '</div><div class="s">Clientes nuevos del periodo</div></div>' +
-          '<div class="stat"><div class="k">Avance</div><div class="v">' + pct(e) + '%</div><div class="s">Efectivos / meta</div></div></div>';
+          '<div class="stat"><div class="k">Avance</div><div class="v">' + pct(e) + '%</div><div class="s">Solicitudes / meta</div></div></div>';
       }
       function rankPair(me){
         var r = myRank(me);
@@ -1071,11 +1071,11 @@ tr.hid td{color:var(--muted,#777)}</style>
           var mg = { top: 46, left: 40, right: 40, bottom: 40 };
           doc.autoTable({ head: head, body: body, margin: mg, styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [23, 69, 126] }, columnStyles: cs, didDrawPage: page });
           doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, margin: mg, theme: "grid", showHead: "never", styles: { fontSize: 9, fontStyle: "bold", fillColor: [220, 232, 246] }, columnStyles: cs, didDrawPage: page,
-            body: [[z ? "ZONA" : "TIENDA " + sn(st), "", "", tS, tE, tM, (tM ? Math.round(tE / tM * 100) : 0) + "%"]] });
+            body: [[z ? "ZONA" : "TIENDA " + sn(st), "", "", tS, tE, tM, (tM ? Math.round(tS / tM * 100) : 0) + "%"]] });
           doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, margin: mg, theme: "plain", styles: { fontSize: 9 }, columnStyles: { 0: { cellWidth: 110, fontStyle: "bold" } }, didDrawPage: page,
-            body: [["Meta diaria", r2(md)], ["Meta al día", r2(mad)], ["Efectividad", (mad ? Math.round(tE / mad * 10000) / 100 : 0) + "%"]] });
+            body: [["Meta diaria", r2(md)], ["Meta al día", r2(mad)], ["Efectividad", (mad ? Math.round(tS / mad * 10000) / 100 : 0) + "%"]] });
           var gl = managers.filter(function(g){ return g.role === "gerente" && (z || g.store === st); }).sort(function(a, b){ return a.efectivos - b.efectivos || a.store - b.store; })
-            .map(function(g){ var m = g.meta || 6; return [sn(g.store), g.name.toUpperCase(), "Gerente F", g.solicitudes || 0, g.efectivos, m, Math.round(g.efectivos / m * 100) + "%"]; });
+            .map(function(g){ var m = g.meta || 6; return [sn(g.store), g.name.toUpperCase(), "Gerente F", g.solicitudes || 0, g.efectivos, m, Math.round((g.solicitudes || 0) / m * 100) + "%"]; });
           if (gl.length) doc.autoTable({ startY: doc.lastAutoTable.finalY + 12, head: head, body: gl, margin: mg, styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [23, 69, 126] }, columnStyles: cs, didDrawPage: page });
           saveFile("EFECTIVIDAD_CN_" + (z ? "zona" : "sucursal_" + sn(st)) + "_" + new Date().toISOString().slice(0, 10) + ".pdf", doc.output("blob"));
         } catch (err) { showFace("sad", "No se pudo crear el PDF", String(err && err.message || err)); }
@@ -1320,8 +1320,8 @@ tr.hid td{color:var(--muted,#777)}</style>
         var st = session.role === "zona" ? acStore : session.store;
         try {
           var A = await monthData(acCmpA, st), B = await monthData(acCmpB, st), by = {};
-          A.forEach(function(r){ by[r.emp_id] = { name: r.name, store: r.store, puesto: r.puesto, a: r.e, b: 0 }; });
-          B.forEach(function(r){ var o = by[r.emp_id] || (by[r.emp_id] = { name: r.name, store: r.store, puesto: r.puesto, a: 0, b: 0 }); o.b = r.e; o.name = r.name; });
+          A.forEach(function(r){ by[r.emp_id] = { name: r.name, store: r.store, puesto: r.puesto, a: r.s, b: 0 }; });
+          B.forEach(function(r){ var o = by[r.emp_id] || (by[r.emp_id] = { name: r.name, store: r.store, puesto: r.puesto, a: 0, b: 0 }); o.b = r.s; o.name = r.name; });
           var rows = Object.keys(by).map(function(k){ return by[k]; }).sort(function(x, y){ return (y.b - y.a) - (x.b - x.a); }), ss = {};
           rows.forEach(function(o){ var s = ss[o.store] || (ss[o.store] = { store: o.store, a: 0, b: 0 }); s.a += o.a; s.b += o.b; });
           acRes = { comp: true, label: "Comparativo " + acCmpA + " vs " + acCmpB, rows: rows, stores: Object.keys(ss).map(function(k){ return ss[k]; }).sort(function(x, y){ return x.store - y.store; }) };
@@ -1361,7 +1361,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           var tA = 0, tB = 0;
           var sb1 = acRes.stores.map(function(s){ tA += s.a; tB += s.b; return '<tr><td>' + esc(STORE_NAMES[s.store] || "") + '</td><td class="num">' + s.a + '</td><td class="num">' + s.b + '</td><td class="num">' + dlt(s.a, s.b) + '</td><td class="num">' + dpc(s.a, s.b) + '</td></tr>'; }).join("");
           var cb1 = acRes.rows.map(function(r, i){ return '<tr><td class="pos">#' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(STORE_NAMES[r.store] || "") + '</td><td class="num">' + r.a + '</td><td class="num">' + r.b + '</td><td class="num">' + dlt(r.a, r.b) + '</td></tr>'; }).join("");
-          res = '<h3 class="serif" style="margin-top:14px;">' + esc(acRes.label) + ' · efectivos</h3><div class="tbl-wrap"><table><thead><tr><th>Sucursal</th><th class="num">' + acCmpA + '</th><th class="num">' + acCmpB + '</th><th class="num">Dif.</th><th class="num">%</th></tr></thead><tbody>' + sb1 +
+          res = '<h3 class="serif" style="margin-top:14px;">' + esc(acRes.label) + ' · solicitudes</h3><div class="tbl-wrap"><table><thead><tr><th>Sucursal</th><th class="num">' + acCmpA + '</th><th class="num">' + acCmpB + '</th><th class="num">Dif.</th><th class="num">%</th></tr></thead><tbody>' + sb1 +
             '<tr><td><strong>TOTAL</strong></td><td class="num"><strong>' + tA + '</strong></td><td class="num"><strong>' + tB + '</strong></td><td class="num"><strong>' + dlt(tA, tB) + '</strong></td><td class="num"><strong>' + dpc(tA, tB) + '</strong></td></tr></tbody></table></div>' +
             '<h3 class="serif" style="margin-top:14px;">Por colaborador</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>Colaborador</th><th>Sucursal</th><th class="num">' + acCmpA + '</th><th class="num">' + acCmpB + '</th><th class="num">Dif.</th></tr></thead><tbody>' + cb1 + '</tbody></table></div><div class="row-actions"><button class="btn btn-gold" type="button" data-ac="pdf">Exportar PDF</button></div>';
         } else if (acRes){
@@ -1390,7 +1390,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           var doc = new window.jspdf.jsPDF({ unit: "pt", format: "letter" }), tS = 0, tE = 0;
           doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text("PRODUCCIÓN CN · " + acRes.label, 40, 32);
           var head = ["#", "Colaborador", "No. empleado", "Sucursal", "Puesto", "Solic.", "Efectivos"]; if (acRes.hist) head.push("Meta", "% meta");
-          var body = acRes.rows.map(function(r, i){ tS += r.s; tE += r.e; var row = [i + 1, r.name, r.num || "s/n", (STORE_NAMES[r.store] || "").replace("Sucursal ", ""), r.puesto, r.s, r.e]; if (acRes.hist) row.push(r.meta, (r.meta ? Math.round(r.e / r.meta * 100) : 0) + "%"); return row; });
+          var body = acRes.rows.map(function(r, i){ tS += r.s; tE += r.e; var row = [i + 1, r.name, r.num || "s/n", (STORE_NAMES[r.store] || "").replace("Sucursal ", ""), r.puesto, r.s, r.e]; if (acRes.hist) row.push(r.meta, (r.meta ? Math.round(r.s / r.meta * 100) : 0) + "%"); return row; });
           doc.autoTable({ startY: 46, head: [head], body: body, foot: [["", "TOTAL", "", "", "", tS, tE].concat(acRes.hist ? ["", ""] : [])], styles: { fontSize: 8, cellPadding: 3 }, headStyles: { fillColor: [23, 69, 126] }, footStyles: { fillColor: [220, 232, 246], textColor: 20 }, margin: { left: 40, right: 40, top: 46, bottom: 40 } });
           saveFile("Produccion_" + acRes.label.replace(/[^A-Za-z0-9]+/g, "_") + ".pdf", doc.output("blob"));
         } catch (err) { showFace("sad", "No se pudo crear el PDF", String(err && err.message || err)); }
@@ -1465,7 +1465,7 @@ tr.hid td{color:var(--muted,#777)}</style>
             '<td class="col-bar"><div class="mini-bar"><div style="width:' + Math.min(r.avance, 100) + '%"></div></div></td><td class="num"><strong>' + r.avance + '%</strong></td></tr>';
         }).join("");
         return '<section class="card"><h2 class="serif">Liga de sucursales · Clientes nuevos</h2>' +
-          '<p class="hint">Se compite por tienda y clientes nuevos medidos en solicitudes y efectivos frente a la meta.</p>' +
+          '<p class="hint">Se compite por tienda. El avance se mide en solicitudes ÷ meta (también se muestran los efectivos).</p>' +
           '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>Sucursal</th><th class="num">Solic.</th><th class="num">Efectivos</th><th class="num">Meta</th><th class="col-bar">Avance</th><th class="num">% meta</th></tr></thead><tbody>' + body + '</tbody></table></div></section>';
       }
 
