@@ -1,8 +1,11 @@
 <!doctype html>
+<!-- © 2026 Jorge Antonio Hernández Calzadaz. Todos los derechos reservados. Prohibida su copia, modificación o distribución sin autorización por escrito. -->
 <html lang="es">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://bukaihdljlfpkakpqmoh.supabase.co wss://bukaihdljlfpkakpqmoh.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="only light" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="manifest" href="manifest.json" />
@@ -286,6 +289,9 @@ tr.hid td{color:var(--muted,#777)}</style>
           <button class="btn btn-primary" type="submit">Entrar</button>
         </form>
 
+        <details style="margin:8px 0 4px;"><summary style="cursor:pointer;color:var(--muted,#5b6678);font-size:.85rem;">Aviso de privacidad y derechos de autor</summary>
+          <p class="hint" style="margin-top:6px;">Esta app guarda tu nombre, número de empleado, correo, sucursal, puesto y tu producción (solicitudes y efectivos) solo para medir y reconocer el desempeño de la zona. La ven únicamente tu gerente de sucursal, la gerencia de zona y el administrador de la app. No se vende ni se comparte con terceros ajenos a la empresa. Puedes pedir acceso, corrección o eliminación de tus datos a la gerencia de zona. Los datos se almacenan en servidores de Supabase.</p>
+          <p class="hint">© 2026 Jorge Antonio Hernández Calzadaz. Todos los derechos reservados. Prohibida su copia o distribución sin autorización.</p></details>
         <p id="syncState" class="hint" style="margin:8px 0;"></p>
         <button class="linklike" type="button" id="forgotBtn">¿Olvidaste tu contraseña?</button>
         <div id="forgotBox" class="hidden"><div class="field"><label for="fgNum">Número de empleado (opcional)</label><input id="fgNum" inputmode="numeric" maxlength="8" /></div>
@@ -407,6 +413,12 @@ tr.hid td{color:var(--muted,#777)}</style>
       var sbBase = {}, sbMe = null, sbUid = null, sbBusy = false, sbAgain = false, sbChan = null, sbT = null, storeTotals = {}, sbSynced = { people: {}, app_reports: {}, app_requests: {}, app_log: {} };
       function rowToObj(r){ return { id: Number(r.id), num: r.num || "", name: r.name, store: r.store, puesto: r.puesto, role: r.role, autorizado: r.autorizado, meta: r.meta, solicitudes: r.solicitudes, efectivos: r.efectivos, email: r.email || "", captured: true, online: false, reportedToday: false }; }
       function personRow(p){ return { id: p.id, num: p.num || null, name: p.name, store: p.store, puesto: p.puesto, role: p.role, autorizado: !!p.autorizado, meta: p.meta, solicitudes: p.solicitudes, efectivos: p.efectivos, email: p.email || null }; }
+      async function jtq(tbl){
+        var d = (await sb.from(tbl).select("id,emp_id,data").limit(5000)).data || [];
+        var arr = d.map(function(x){ var it = Object.assign({}, x.data || {}, { id: Number(x.id), empId: Number(x.emp_id) }); it.time = String(it.time == null ? "" : it.time).slice(0, 40); return it; })
+          .filter(function(it){ return isFinite(it.id) && isFinite(it.empId) && (tbl !== "app_reports" || ["efectivo", "solicitud", "cero"].indexOf(it.type) >= 0); });
+        sbSynced[tbl] = {}; arr.forEach(function(it){ sbSynced[tbl][it.id] = JSON.stringify(it); }); return arr;
+      }
       async function jt(tbl){ var d = (await sb.from(tbl).select("data").limit(5000)).data || []; var arr = d.map(function(x){ return x.data; }); sbSynced[tbl] = {}; arr.forEach(function(it){ sbSynced[tbl][it.id] = JSON.stringify(it); }); return arr; }
       async function loadAll(){
         await loadPuestos();
@@ -425,7 +437,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           sbBase = {}; employees.concat(managers).forEach(function(p){ sbSynced.people[p.id] = JSON.stringify(personRow(p)); sbBase[p.id] = { s: p.solicitudes, e: p.efectivos }; });
         }
         everyone = employees.concat(managers);
-        reports = await jt("app_reports"); profileRequests = await jt("app_requests"); corrections = mine.role === "colaborador" ? [] : await jt("app_log");
+        reports = await jtq("app_reports"); profileRequests = await jtq("app_requests"); corrections = mine.role === "colaborador" ? [] : await jt("app_log");
       }
       async function pushJ(tbl, arr, mk){
         var seen = {}, rows = [];
@@ -668,7 +680,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         if (!pass) { loginError("Escribe tu contraseña."); return; }
         if (!sb) { loginError("La app no está conectada a Supabase todavía."); return; }
         sb.rpc("email_for_num", { p_num: num }).then(function(r){
-          if (r.error) { loginError("Error de conexión. Intenta de nuevo."); return; }
+          if (r.error) { loginError(/demasiados/.test(r.error.message || "") ? "Demasiados intentos desde esta red. Espera un minuto." : "Error de conexión. Intenta de nuevo."); return; }
           if (!r.data) { regNum = num; regPass = pass; $("capName").value = ""; $("captureError").classList.remove("show"); $("loginView").classList.add("hidden"); $("captureView").classList.remove("hidden"); return; }
           sb.auth.signInWithPassword({ email: r.data, password: pass }).then(function(s){
             if (s.error) { loginError("Contraseña incorrecta."); return; }
@@ -844,7 +856,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         var list = mine.length ? '<ul class="today-list">' + mine.slice().reverse().map(function(r){
           var pill = r.status === "pendiente" ? '<span class="pill pill-pend">En espera de validación</span>'
                    : r.status === "validado" ? '<span class="pill pill-ok">Validado</span>' : '<span class="pill pill-no">Rechazado</span>';
-          return '<li><span>' + typeLabel(r.type) + ' · ' + r.time + '</span>' + pill + '</li>';
+          return '<li><span>' + typeLabel(r.type) + ' · ' + esc(r.time) + '</span>' + pill + '</li>';
         }).join("") + '</ul>' : '<p class="empty">Todavía no reportas nada en esta sesión. Tu primer reporte del día mueve tu avance.</p>';
         return '<section class="card"><h2 class="serif">Reporta tu efectividad al momento</h2>' +
           '<p class="hint">Cada reporte llega a tu gerente para validarlo. Cuando lo valida, se suma a tu avance oficial.</p>' +
@@ -901,7 +913,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         var dataCard = '<section class="card"><h2 class="serif">Mis datos personales</h2>' +
           '<p class="hint">Así quedaste capturado. Ya no se editan directo: si algo cambió o hay un error, pide el cambio aquí y lo aprueba únicamente tu gerente de sucursal o el gerente de zona, Ignacio.</p>' +
           '<div class="stat-grid">' +
-            '<div class="stat"><div class="k">Nombre completo</div><div class="v" style="font-size:1.05rem;">' + esc(me.name) + '</div><div class="s">No. de empleado ' + (me.num||'') + '</div></div>' +
+            '<div class="stat"><div class="k">Nombre completo</div><div class="v" style="font-size:1.05rem;">' + esc(me.name) + '</div><div class="s">No. de empleado ' + esc(me.num||'') + '</div></div>' +
             '<div class="stat"><div class="k">Sucursal</div><div class="v" style="font-size:1.05rem;">' + esc(STORE_NAMES[me.store]) + '</div><div class="s">Tu tienda actual</div></div>' +
             '<div class="stat"><div class="k">Puesto</div><div class="v" style="font-size:1.05rem;">' + esc(me.puesto) + '</div><div class="s">Meta: ' + me.meta + ' clientes nuevos</div></div>' +
             '<div class="stat"><div class="k">Estado</div><div class="v" style="font-size:1.05rem;">Capturado</div><div class="s">Cambios solo con aprobación</div></div>' +
@@ -957,7 +969,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           '<div class="hero-num serif">' + esc(top.name) + '</div><p class="hint" style="margin:6px 0 0;">' + top.avance + '% de avance · ' + top.efectivos + ' clientes nuevos</p></section>';
       }
       function puestoOptions(sel){
-        return PUESTOS.map(function(p){ return '<option value="' + p + '"' + (p === sel ? " selected" : "") + '>' + p + ' · meta ' + METAS[p] + '</option>'; }).join("");
+        return PUESTOS.map(function(p){ return '<option value="' + esc(p) + '"' + (p === sel ? " selected" : "") + '>' + esc(p) + ' · meta ' + esc(METAS[p]) + '</option>'; }).join("");
       }
       function storeOptions(sel){
         return STORE_NAMES.map(function(n, i){ return '<option value="' + i + '"' + (i === sel ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("");
@@ -1016,7 +1028,7 @@ tr.hid td{color:var(--muted,#777)}</style>
               '<button class="btn btn-ghost" type="button" data-del-cancel="1">Cancelar</button></div></td></tr>';
           }
           return '<tr><td class="pos">#' + (i + 1) + '</td>' +
-            '<td><span class="online-dot' + (e.online ? " on" : "") + '" title="' + (e.online ? "En línea" : "Sin conexión hoy") + '"></span><strong>' + esc(e.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">No. ' + (e.num||"s/n") + ' · ' + bdg(e.puesto) + ' · ' + (e.reportedToday ? "Reportó hoy" : "Sin reporte hoy") + ' · ' + ((e.resetReq ? "CLAVE SOLICITADA · " : "") + (e.autorizado ? "Con acceso autorizado" : e.num ? "REGISTRO POR AUTORIZAR" : "Sin registrar")) + '</span></td>' +
+            '<td><span class="online-dot' + (e.online ? " on" : "") + '" title="' + (e.online ? "En línea" : "Sin conexión hoy") + '"></span><strong>' + esc(e.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">No. ' + esc(e.num||"s/n") + ' · ' + bdg(e.puesto) + ' · ' + (e.reportedToday ? "Reportó hoy" : "Sin reporte hoy") + ' · ' + ((e.resetReq ? "CLAVE SOLICITADA · " : "") + (e.autorizado ? "Con acceso autorizado" : e.num ? "REGISTRO POR AUTORIZAR" : "Sin registrar")) + '</span></td>' +
             '<td class="num">' + e.solicitudes + '</td><td class="num">' + e.efectivos + '</td>' +
             '<td class="col-bar"><div class="mini-bar"><div style="width:' + Math.min(pct(e), 100) + '%"></div></div></td><td class="num"><strong>' + pct(e) + '%</strong></td>' +
             '<td>' + actions + '</td></tr>' + editor + personEditor + delRow;
@@ -1437,15 +1449,15 @@ tr.hid td{color:var(--muted,#777)}</style>
         var pend = pendingForManager();
         var items = pend.length ? pend.map(function(r){
           var e = byId(r.empId);
-          return '<div class="val-item"><div class="who-line">' + esc(e.name) + ' · No. ' + (e.num||"s/n") + '</div>' +
-            '<div class="what">' + esc(STORE_NAMES[e.store]) + ' · ' + typeLabel(r.type) + ' · reportado ' + r.time + '</div>' +
+          return '<div class="val-item"><div class="who-line">' + esc(e.name) + ' · No. ' + esc(e.num||"s/n") + '</div>' +
+            '<div class="what">' + esc(STORE_NAMES[e.store]) + ' · ' + typeLabel(r.type) + ' · reportado ' + esc(r.time) + '</div>' +
             '<div class="row-actions"><button class="btn btn-gold" type="button" data-approve="' + r.id + '">Validar</button>' +
             '<button class="btn btn-danger-ghost" type="button" data-reject="' + r.id + '">Rechazar</button></div></div>';
         }).join("") : '<p class="empty">No hay reportes en espera. Cuando un colaborador reporta su efectividad, aparece aquí para validarla.</p>';
         var preqs = pendingProfileForManager();
         var pitems = preqs.length ? preqs.map(function(r){
           var e = byId(r.empId);
-          return '<div class="val-item"><div class="who-line">' + esc(e.name) + ' · No. ' + (e.num||"s/n") + '</div>' +
+          return '<div class="val-item"><div class="who-line">' + esc(e.name) + ' · No. ' + esc(e.num||"s/n") + '</div>' +
             '<div class="what">' + esc(STORE_NAMES[e.store]) + ' · pidió el cambio a las ' + esc(r.time) + '<br>' + reqSummary(r).map(function(p){ return esc(p); }).join("<br>") + '</div>' +
             '<div class="row-actions"><button class="btn btn-gold" type="button" data-papprove="' + r.id + '">Aprobar cambio</button>' +
             '<button class="btn btn-danger-ghost" type="button" data-preject="' + r.id + '">Rechazar</button></div></div>';
