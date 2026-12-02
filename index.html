@@ -410,9 +410,9 @@ tr.hid td{color:var(--muted,#777)}</style>
       var session = null; /* persona actual */
       var SUPABASE_URL = "https://bukaihdljlfpkakpqmoh.supabase.co", SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ1a2FpaGRsamxmcGtha3BxbW9oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NjEzMDQsImV4cCI6MjExMTIzNzMwNH0.QWU1nj0AlEj0gXo_AjnFHtyYXfQzTcI6_CLVRnaJvXg";
       var sb = (window.supabase && /^https:/.test(SUPABASE_URL)) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-      var sbBase = {}, sbMe = null, sbUid = null, sbBusy = false, sbAgain = false, sbChan = null, sbT = null, storeTotals = {}, sbSynced = { people: {}, app_reports: {}, app_requests: {}, app_log: {} };
-      function rowToObj(r){ return { id: Number(r.id), num: r.num || "", name: r.name, store: r.store, puesto: r.puesto, role: r.role, autorizado: r.autorizado, meta: r.meta, solicitudes: r.solicitudes, efectivos: r.efectivos, email: r.email || "", captured: true, online: false, reportedToday: false }; }
-      function personRow(p){ return { id: p.id, num: p.num || null, name: p.name, store: p.store, puesto: p.puesto, role: p.role, autorizado: !!p.autorizado, meta: p.meta, solicitudes: p.solicitudes, efectivos: p.efectivos, email: p.email || null }; }
+      var sbHold = false, sbBase = {}, sbMe = null, sbUid = null, sbBusy = false, sbAgain = false, sbChan = null, sbT = null, storeTotals = {}, sbSynced = { people: {}, app_reports: {}, app_requests: {}, app_log: {} };
+      function rowToObj(r){ return { id: Number(r.id), num: r.num || "", name: r.name, store: r.store, puesto: r.puesto, role: r.role, autorizado: r.autorizado, meta: r.meta, solicitudes: r.solicitudes, efectivos: r.efectivos, email: r.email || "", baja: !!r.baja, captured: true, online: false, reportedToday: false }; }
+      function personRow(p){ return { id: p.id, num: p.num || null, name: p.name, store: p.store, puesto: p.puesto, role: p.role, autorizado: !!p.autorizado, meta: p.meta, solicitudes: p.solicitudes, efectivos: p.efectivos, email: p.email || null, baja: !!p.baja }; }
       async function jtq(tbl){
         var d = (await sb.from(tbl).select("id,emp_id,data").limit(5000)).data || [];
         var arr = d.map(function(x){ var it = Object.assign({}, x.data || {}, { id: Number(x.id), empId: Number(x.emp_id) }); it.time = String(it.time == null ? "" : it.time).slice(0, 40); return it; })
@@ -447,6 +447,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         if (gone.length && sbMe.role !== "colaborador"){ await sb.from(tbl).delete().in("id", gone); gone.forEach(function(i){ delete sbSynced[tbl][i]; }); }
       }
       async function pushAll(){
+        if (sbHold) return;
         if (sbBusy) { sbAgain = true; return; }
         sbBusy = true;
         try {
@@ -991,13 +992,15 @@ tr.hid td{color:var(--muted,#777)}</style>
       function teamTable(list, editable){
         var rows = list.map(function(e, i){
           var actions = editable ? '<div class="cell-actions">' +
-            (e.autorizado
+            (e.baja
+              ? '<button class="btn btn-gold" type="button" data-baja-off="' + e.id + '">Reactivar</button>'
+              : e.autorizado
               ? '<button class="btn btn-danger-ghost" type="button" data-access="' + e.id + '">Quitar acceso</button>'
               : '<button class="btn btn-gold" type="button" data-access="' + e.id + '">Autorizar acceso</button>') +
             '<button class="btn btn-soft" type="button" data-edit="' + e.id + '">Corregir cifras</button>' +
             '<button class="btn btn-soft" type="button" data-person="' + e.id + '">Editar datos</button>' +
             '' +
-            '<button class="btn btn-danger-ghost" type="button" data-del="' + e.id + '">Eliminar</button></div>' : "";
+            '<button class="btn btn-danger-ghost" type="button" data-del="' + e.id + '">' + (e.baja ? "Eliminar definitivo" : "Dar de baja") + '</button></div>' : "";
           var editor = "";
           if (editingId === e.id){
             editor = '<tr><td colspan="8"><div class="edit-grid">' +
@@ -1023,12 +1026,14 @@ tr.hid td{color:var(--muted,#777)}</style>
           }
           var delRow = "";
           if (confirmDeleteId === e.id){
-            delRow = '<tr class="confirm-row"><td colspan="8"><strong>¿Eliminar a ' + esc(e.name) + ' de la plantilla?</strong> También se retiran sus reportes pendientes.' +
-              '<div class="row-actions" style="margin-top:10px;"><button class="btn btn-gold" type="button" data-del-confirm="' + e.id + '">Sí, eliminar</button>' +
+            delRow = '<tr class="confirm-row"><td colspan="8">' + (e.baja
+              ? '<strong>¿Eliminar definitivamente a ' + esc(e.name) + '?</strong> Sus cifras dejarán de sumar a la sucursal y desaparecerá de los reportes.'
+              : '<strong>¿Dar de baja a ' + esc(e.name) + '?</strong> Se bloquea su acceso y su avance queda congelado: sigue sumando a su sucursal y aparece en los reportes hasta el cierre de mes, cuando se elimina.') +
+              '<div class="row-actions" style="margin-top:10px;"><button class="btn btn-gold" type="button" data-del-confirm="' + e.id + '">' + (e.baja ? "Sí, eliminar" : "Sí, dar de baja") + '</button>' +
               '<button class="btn btn-ghost" type="button" data-del-cancel="1">Cancelar</button></div></td></tr>';
           }
           return '<tr><td class="pos">#' + (i + 1) + '</td>' +
-            '<td><span class="online-dot' + (e.online ? " on" : "") + '" title="' + (e.online ? "En línea" : "Sin conexión hoy") + '"></span><strong>' + esc(e.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">No. ' + esc(e.num||"s/n") + ' · ' + bdg(e.puesto) + ' · ' + (e.reportedToday ? "Reportó hoy" : "Sin reporte hoy") + ' · ' + ((e.resetReq ? "CLAVE SOLICITADA · " : "") + (e.autorizado ? "Con acceso autorizado" : e.num ? "REGISTRO POR AUTORIZAR" : "Sin registrar")) + '</span></td>' +
+            '<td><span class="online-dot' + (e.online ? " on" : "") + '" title="' + (e.online ? "En línea" : "Sin conexión hoy") + '"></span><strong>' + esc(e.name) + '</strong>' + (e.baja ? ' <span class="bdg" style="background:#8a2c2c">BAJA</span>' : '') + '<br><span style="color:var(--muted);font-size:.82rem;">No. ' + esc(e.num||"s/n") + ' · ' + bdg(e.puesto) + ' · ' + (e.reportedToday ? "Reportó hoy" : "Sin reporte hoy") + ' · ' + ((e.resetReq ? "CLAVE SOLICITADA · " : "") + (e.baja ? "BAJA · avance congelado" : e.autorizado ? "Con acceso autorizado" : e.num ? "REGISTRO POR AUTORIZAR" : "Sin registrar")) + '</span></td>' +
             '<td class="num">' + e.solicitudes + '</td><td class="num">' + e.efectivos + '</td>' +
             '<td class="col-bar"><div class="mini-bar"><div style="width:' + Math.min(pct(e), 100) + '%"></div></div></td><td class="num"><strong>' + pct(e) + '%</strong></td>' +
             '<td>' + actions + '</td></tr>' + editor + personEditor + delRow;
@@ -1075,7 +1080,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           var sn = function(i){ return STORE_NAMES[i].replace("Sucursal ", ""); };
           var list = employees.filter(function(e){ return z || e.store === st; }).sort(function(a, b){ return a.efectivos - b.efectivos || a.store - b.store; });
           var tE = 0, tM = 0, tS = 0;
-          var body = list.map(function(e){ tE += e.efectivos; tM += e.meta; tS += e.solicitudes; return [sn(e.store), e.name, e.puesto, e.solicitudes, e.efectivos, e.meta, pct(e) + "%"]; });
+          var body = list.map(function(e){ tE += e.efectivos; tM += e.meta; tS += e.solicitudes; return [sn(e.store), e.name, e.puesto + (e.baja ? " (BAJA)" : ""), e.solicitudes, e.efectivos, e.meta, pct(e) + "%"]; });
           var md = tM / Math.max(1, pdfD), mad = md * pdfT, r2 = function(n){ return String(Math.round(n * 100) / 100); };
           var head = [["Sucursal", "Colaborador", "Puesto", "SOLICITUDES", "EFECTIVOS", "META", "EFICIENCIA"]];
           var page = function(){ doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text("EFECTIVIDAD CN" + (z ? "" : " · Sucursal " + sn(st)), 40, 32); };
@@ -1140,7 +1145,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       });
       var VAPID_PUBLIC = "BMQvH3KZf4Hh80jS_o4FM32xaJN_g8l1UiugbWoD1CiUm4lCX7XKzSFFs2xZwd1Mlf-PtuXVD-CJ0Q-xtck7YuE";
       function b64u(s){ var p = "=".repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")), o = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
-      function pushBox(){ return '<div class="field" style="margin-top:12px;"><label>Alerta diaria de las 8 pm</label><p class="hint">Recibe un aviso a las 8 pm si todavía no reportaste tu avance del día.</p><button class="btn btn-soft" type="button" data-push="on">Activar alerta de las 8 pm</button><p class="hint" id="pushState"></p></div>'; }
+      function pushBox(role){ return '<div class="field" style="margin-top:12px;"><label>' + (role === "zona" ? "Alertas de gerencia" : "Alerta diaria de las 8 pm") + '</label><p class="hint">' + (role === "zona" ? "Recibe el recordatorio semanal (lunes 8:00) y el mensual (último día del mes, 6 pm) para descargar los PDF, y los avisos de la app." : "Recibe un aviso a las 8 pm si todavía no reportaste tu avance del día y avisos cuando cambie tu posición.") + '</p><button class="btn btn-soft" type="button" data-push="on">' + (role === "zona" ? "Activar alertas de gerencia" : "Activar alerta de las 8 pm") + '</button><p class="hint" id="pushState"></p></div>'; }
       document.addEventListener("click", function(ev){
         var t = ev.target.closest && ev.target.closest("[data-push]"); if (!t || !session) return;
         var st = $("pushState"), say = function(m){ if (st) st.textContent = m; };
@@ -1158,7 +1163,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           (mgr ? '<div class="field"><label for="ac-name">Nombre</label><input id="ac-name" value="' + esc(me.name) + '"></div>' : '') +
           '<div class="field"><label for="ac-mail">Correo electrónico</label><input id="ac-mail" type="email"' + (me.role === "zona" ? "" : " disabled") + ' value="' + esc(me.email || "") + '"></div>' +
           '<div class="field"><label for="ac-pass">Nueva contraseña (opcional, mínimo 6)</label><input id="ac-pass" type="password" autocomplete="new-password"></div></div>' +
-          (me.role === "colaborador" ? pushBox() : "") + '<div class="row-actions"><button class="btn btn-gold" type="button" data-acc="save">Guardar mis datos</button></div></section>';
+          (me.role !== "gerente" ? pushBox(me.role) : "") + '<div class="row-actions"><button class="btn btn-gold" type="button" data-acc="save">Guardar mis datos</button></div></section>';
       }
       document.addEventListener("click", function(ev){
         var t = ev.target.closest && ev.target.closest("[data-acc]"); if (!t || !session) return;
@@ -1244,6 +1249,34 @@ tr.hid td{color:var(--muted,#777)}</style>
           done(a === "mailset" ? "Correo cambiado y validado." : a === "mailok" ? "Correo validado." : "Contraseña temporal puesta. Pídele que la cambie en Mi cuenta.");
         });
       }
+      var wpOpt = { zero: true, colabs: false, gerentes: false }, wpPass = "", wpConf = false, wpInfo = "";
+      function wipeTool(){
+        var cnt = employees.filter(function(e){ return e.role === "colaborador"; }).length, gc = managers.filter(function(m){ return m.role === "gerente"; }).length;
+        var ck = function(id, on, txt){ return '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:.9rem;"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + ' style="margin-top:3px;"><span>' + txt + '</span></label>'; };
+        return '<h3 class="serif" style="margin-top:18px;">Reinicio general (fin de pruebas)</h3><p class="hint">Úsalo al terminar las pruebas para que el avance ficticio no aparezca en los reportes reales. Pide tu contraseña y <b>no se puede deshacer</b>. Siempre se conservan los usuarios de gerencia de zona (Ignacio y Root).</p>' +
+          ck("wp-zero", wpOpt.zero, "Poner en cero el avance y <b>borrar</b> acumulados, histórico, reportes, solicitudes de cambio y registro de cambios") +
+          ck("wp-colabs", wpOpt.colabs, "<b>Eliminar a todos los colaboradores</b> (" + cnt + ")") +
+          ck("wp-ger", wpOpt.gerentes, "Eliminar también a los <b>gerentes financieros</b> (" + gc + ")") +
+          '<div class="field"><label>Tu contraseña de inicio de sesión</label><input type="password" id="wp-pass" autocomplete="current-password" value="' + esc(wpPass) + '"></div>' +
+          (wpConf ? '<p class="hint" style="color:#a33;"><strong>Última confirmación: se aplicará lo marcado arriba y no se puede deshacer.</strong></p><div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="wipeall">Sí, borrar</button><button class="btn btn-ghost" type="button" data-zt="wipecancel">Cancelar</button></div>' : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="wipego">Ejecutar reinicio</button></div>') +
+          (wpInfo ? '<p class="hint"><strong>' + esc(wpInfo) + '</strong></p>' : '');
+      }
+      function wipeRun(){
+        sbHold = true;
+        sb.rpc("admin_wipe", { p_pass: wpPass, p_zero: wpOpt.zero, p_colabs: wpOpt.colabs, p_gerentes: wpOpt.gerentes }).then(function(r){
+          wpConf = false;
+          if (r.error) { var m = r.error.message || ""; wpInfo = /clave_incorrecta/.test(m) ? "Contraseña incorrecta. No se borró nada." : /demasiados/.test(m) ? "Demasiados intentos. Espera un minuto." : "No se pudo completar: " + m; }
+          else { wpPass = ""; wpInfo = "Reinicio completado. Colaboradores eliminados: " + ((r.data && r.data.eliminados) || 0) + (wpOpt.zero ? ". Avance, acumulados e histórico en cero." : "."); }
+          return loadAll();
+        }).then(function(){ sbHold = false; session = byId(session.id) || session; renderApp(); }).catch(function(){ sbHold = false; });
+      }
+      document.addEventListener("change", function(ev){ var t = ev.target; if (t.id === "wp-zero") wpOpt.zero = t.checked; else if (t.id === "wp-colabs") wpOpt.colabs = t.checked; else if (t.id === "wp-ger") wpOpt.gerentes = t.checked; });
+      document.addEventListener("input", function(ev){ if (ev.target.id === "wp-pass") wpPass = ev.target.value; });
+      document.addEventListener("click", function(ev){
+        var t = ev.target.closest && ev.target.closest("[data-baja-off]"); if (!t || !session || session.role === "colaborador") return;
+        var e = byId(parseInt(t.getAttribute("data-baja-off"), 10)); if (!e || !e.baja) return;
+        e.baja = false; e.autorizado = true; logChange("Reactivado: " + e.name); renderApp();
+      });
       function puestosCard(){
         var list = PUESTOS.map(function(p){ return esc(p) + " (" + METAS[p] + ")"; }).join(" · ");
         return '<section class="card"><h2 class="serif">Puestos y metas</h2><p class="hint">Puestos actuales (meta): ' + list + '</p><div class="edit-grid"><div class="field"><label>Nuevo puesto</label><input id="pu-name" maxlength="30" placeholder="Ej. Subgerente"></div><div class="field"><label>Meta de clientes nuevos</label><input id="pu-meta" type="number" min="1" placeholder="Ej. 15"></div></div><div class="row-actions"><button class="btn btn-gold" type="button" data-pu="add">Agregar puesto</button></div></section>';
@@ -1259,10 +1292,12 @@ tr.hid td{color:var(--muted,#777)}</style>
         });
       });
       function checkNotifs(){
-        if (!sbMe || sbMe.role !== "colaborador") return;
+        if (!sbMe || sbMe.role === "gerente") return;
         sb.from("notifs").select("id,msg").eq("read", false).order("created_at").limit(5).then(function(r){
           var d = r.data || []; if (!d.length) return;
-          showFace("sad", "Tu posición cambió", d.map(function(x){ return x.msg; }).join(" "));
+          var m0 = String(d[0].msg || "");
+          var f = m0.indexOf("¡Subiste") === 0 ? ["happy", "¡Vas subiendo!"] : m0.indexOf("Tu puesto fue desplazado") === 0 ? ["sad", "Tu posición cambió"] : ["neutral", "Recordatorio"];
+          showFace(f[0], f[1], d.map(function(x){ return x.msg; }).join(" "));
           sb.from("notifs").update({ read: true }).in("id", d.map(function(x){ return x.id; })).then(function(){});
         });
       }
@@ -1279,7 +1314,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           '<div class="field"><label>Mes que se cierra</label><input type="month" id="zt-month" value="' + mv + '"></div>' +
           (ztConf === "close" ? yn("closeok", "", "Se archivará el mes y se borrará TODO el avance de la zona. No se puede deshacer.") : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="close">Cerrar mes y poner todo en cero</button></div>') +
           '<h3 class="serif" style="margin-top:18px;">Registro de cambios</h3>' +
-          (ztConf === "wipe" ? yn("wipeok", "", "Se borrarán todos los registros de cambios.") : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="wipe">Borrar registro de cambios</button></div>') + emailTool() + '</section>';
+          (ztConf === "wipe" ? yn("wipeok", "", "Se borrarán todos los registros de cambios.") : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="wipe">Borrar registro de cambios</button></div>') + emailTool() + wipeTool() + '</section>';
       }
       async function closeMonth(){
         var month = ztMonth || ymd(new Date()).slice(0, 7);
@@ -1287,13 +1322,17 @@ tr.hid td{color:var(--muted,#777)}</style>
         var r = await sb.from("prod_history").upsert(rows, { onConflict: "month,emp_id" });
         if (r.error) { showFace("sad", "No se pudo archivar", r.error.message); return; }
         employees.concat(managers).forEach(function(p){ p.solicitudes = 0; p.efectivos = 0; sbBase[p.id] = { s: 0, e: 0 }; });
-        reports = []; ztConf = null; logChange("Cierre de mes " + month + ": avance archivado y puesto en cero");
+        var nb = employees.filter(function(e){ return e.baja; }).length; employees = employees.filter(function(e){ return !e.baja; }); everyone = employees.concat(managers);
+        reports = []; ztConf = null; logChange("Cierre de mes " + month + ": avance archivado y puesto en cero" + (nb ? "; se eliminaron " + nb + " bajas" : ""));
         renderApp(); showFace("happy", "Mes cerrado", "El avance de " + month + " quedó en el histórico.");
       }
       document.addEventListener("click", function(ev){
         var t = ev.target.closest && ev.target.closest("[data-zt]"); if (!t || !session || session.role !== "zona") return;
         var a = t.getAttribute("data-zt");
         if (a.indexOf("mail") === 0 || a === "passset") { ztAdmin(a); return; }
+        if (a === "wipego") { if (!wpOpt.zero && !wpOpt.colabs && !wpOpt.gerentes) wpInfo = "Marca al menos una opción."; else if (!wpPass) wpInfo = "Escribe tu contraseña."; else { wpInfo = ""; wpConf = true; } renderApp(); return; }
+        if (a === "wipecancel") { wpConf = false; renderApp(); return; }
+        if (a === "wipeall") { wipeRun(); return; }
         if (a === "metas" || a === "metasreset"){
           var cnt = 0;
           PUESTOS.forEach(function(p){
@@ -1436,7 +1475,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           }).join("") + '</ul></section>';
       }
       function viewManagerRanking(){
-        var list = session.role === "zona" ? ranked(employees) : ranked(employees.filter(function(e){ return e.store === session.store; }));
+        var list = session.role === "zona" ? ranked(employees.filter(function(e){ return !e.baja; })) : ranked(employees.filter(function(e){ return e.store === session.store && !e.baja; }));
         var rows = list.map(function(e, i){
           return '<tr><td class="pos">#' + (i + 1) + '</td><td><strong>' + esc(e.name) + '</strong><br><span style="color:var(--muted);font-size:.82rem;">' + esc(STORE_NAMES[e.store]) + ' · ' + esc(e.puesto) + '</span></td>' +
             '<td class="num">' + e.solicitudes + '</td><td class="num">' + e.efectivos + '</td><td class="num"><strong>' + pct(e) + '%</strong></td></tr>';
@@ -1653,6 +1692,14 @@ tr.hid td{color:var(--muted,#777)}</style>
             var id = parseInt(b.getAttribute("data-del-confirm"), 10);
             var e = byId(id);
             if (!e) return;
+            if (!e.baja) {
+              e.baja = true; e.autorizado = false;
+              reports = reports.filter(function(r){ return r.empId !== id || r.status !== "pendiente"; });
+              logChange("Baja de " + e.name + " (" + e.puesto + ") de " + STORE_NAMES[e.store] + " · avance congelado hasta el cierre de mes");
+              confirmDeleteId = null; renderApp();
+              showFace("neutral", "Baja registrada", e.name + " ya no tiene acceso. Su avance queda congelado y sigue sumando a su sucursal hasta el cierre de mes.");
+              return;
+            }
             employees = employees.filter(function(x){ return x.id !== id; });
             everyone = everyone.filter(function(x){ return x.id !== id; });
             reports = reports.filter(function(r){ return r.empId !== id; });
