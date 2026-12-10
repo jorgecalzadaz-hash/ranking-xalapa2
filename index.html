@@ -423,7 +423,7 @@ tr.hid td{color:var(--muted,#777)}</style>
       async function loadAll(){
         await loadPuestos();
         var t = await sb.rpc("store_totals"); storeTotals = {};
-        (t.data || []).forEach(function(x){ storeTotals[x.store] = { n: x.n, sol: x.sol, efe: x.efe, meta: x.meta }; });
+        (t.data || []).forEach(function(x){ storeTotals[x.store] = { n: x.n, sol: x.sol, efe: x.efe, meta: x.meta, goal: x.goal || 0 }; });
         var mine = (await sb.from("people").select("*").eq("auth_id", sbUid).single()).data; sbMe = mine;
         sbSynced.people = {};
         if (mine.role === "colaborador"){
@@ -540,8 +540,8 @@ tr.hid td{color:var(--muted,#777)}</style>
         };
       }
       function storeAgg(si){
-        var t = storeTotals[si] || { n: 0, sol: 0, efe: 0, meta: 0 };
-        return { store: si, name: STORE_NAMES[si], team: t.n, solicitudes: t.sol, efectivos: t.efe, meta: t.meta, colocacion: 0, avance: t.meta > 0 ? Math.round(t.sol / t.meta * 100) : 0, nps: 0 };
+        var t = storeTotals[si] || { n: 0, sol: 0, efe: 0, meta: 0, goal: 0 }, mt = t.goal > 0 ? t.goal : t.meta;
+        return { store: si, name: STORE_NAMES[si], team: t.n, solicitudes: t.sol, efectivos: t.efe, meta: mt, colocacion: 0, avance: mt > 0 ? Math.round(t.sol / mt * 100) : 0, nps: 0 };
       }
       function storeAggOld(si){
         var team = employees.filter(function(e){ return e.store === si; });
@@ -1081,6 +1081,8 @@ tr.hid td{color:var(--muted,#777)}</style>
           var list = employees.filter(function(e){ return z || e.store === st; }).sort(function(a, b){ return a.efectivos - b.efectivos || a.store - b.store; });
           var tE = 0, tM = 0, tS = 0;
           var body = list.map(function(e){ tE += e.efectivos; tM += e.meta; tS += e.solicitudes; return [sn(e.store), e.name, e.puesto + (e.baja ? " (BAJA)" : ""), e.solicitudes, e.efectivos, e.meta, pct(e) + "%"]; });
+          var smeta = {}; list.forEach(function(e){ smeta[e.store] = (smeta[e.store] || 0) + e.meta; });
+          tM = Object.keys(smeta).reduce(function(a, k){ var g = storeTotals[k] && storeTotals[k].goal; return a + (g > 0 ? g : smeta[k]); }, 0);
           var md = tM / Math.max(1, pdfD), mad = md * pdfT, r2 = function(n){ return String(Math.round(n * 100) / 100); };
           var head = [["Sucursal", "Colaborador", "Puesto", "SOLICITUDES", "EFECTIVOS", "META", "EFICIENCIA"]];
           var page = function(){ doc.setFontSize(13); doc.setFont("helvetica", "bold"); doc.text("EFECTIVIDAD CN" + (z ? "" : " · Sucursal " + sn(st)), 40, 32); };
@@ -1227,6 +1229,27 @@ tr.hid td{color:var(--muted,#777)}</style>
         var d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
         return '<div class="card" style="padding:12px 16px;margin-bottom:12px;"><strong>' + monthLabel(d) + '</strong><br><span class="hint">Días restantes del mes: <strong>' + (last - d.getDate() + 1) + '</strong> (incluye hoy)</span></div>';
       }
+      var sgInfo = "";
+      function storeGoalTool(){
+        var rows = STORE_NAMES.map(function(n, i){ var t = storeTotals[i] || {}; return '<div class="field"><label>' + esc(n) + '</label><input type="number" min="1" data-sg="' + i + '" placeholder="Suma: ' + (t.meta || 0) + '" value="' + (t.goal > 0 ? t.goal : "") + '"></div>'; }).join("");
+        return '<h3 class="serif" style="margin-top:18px;">Meta por sucursal</h3><p class="hint">Escribe la meta mensual de cada sucursal. Si dejas un campo vacío, se usa la suma de las metas de sus colaboradores. Se aplica en la Liga y en los PDF. Actualízala cada mes.</p><div class="edit-grid">' + rows + '</div><div class="row-actions"><button class="btn btn-gold" type="button" data-zt="sgsave">Guardar metas de sucursal</button></div>' + (sgInfo ? '<p class="hint"><strong>' + esc(sgInfo) + '</strong></p>' : '');
+      }
+      async function reloadTotals(){
+        var t = await sb.rpc("store_totals"); storeTotals = {};
+        (t.data || []).forEach(function(x){ storeTotals[x.store] = { n: x.n, sol: x.sol, efe: x.efe, meta: x.meta, goal: x.goal || 0 }; });
+      }
+      async function sgSave(){
+        var up = [], del = [];
+        document.querySelectorAll("[data-sg]").forEach(function(el){ var i = parseInt(el.getAttribute("data-sg"), 10), v = parseInt(el.value, 10); if (v > 0) up.push({ store: i, meta: v }); else del.push(i); });
+        try {
+          if (up.length) { var r = await sb.from("store_goals").upsert(up); if (r.error) throw r.error; }
+          if (del.length) { var d = await sb.from("store_goals").delete().in("store", del); if (d.error) throw d.error; }
+          await reloadTotals();
+          logChange("Metas por sucursal actualizadas (" + up.length + " con meta propia)");
+          sgInfo = "Metas de sucursal guardadas.";
+        } catch (e) { sgInfo = "No se pudo guardar: " + ((e && e.message) || e); }
+        renderApp();
+      }
       var ztConf = null, ztMonth = "", ztNum = "", ztMail = "", ztInfo = "";
       function emailTool(){
         return '<h3 class="serif" style="margin-top:18px;">Correo y acceso de un usuario</h3><p class="hint">Escribe el número de empleado para ver su correo, validarlo, cambiarlo o poner una contraseña temporal.</p>' +
@@ -1310,7 +1333,7 @@ tr.hid td{color:var(--muted,#777)}</style>
           '<p class="hint">Cambia la meta por puesto y aplícala a todos los colaboradores de ese puesto. La meta de una persona se edita en su ficha.</p>' +
           '<div class="edit-grid">' + rows + '</div>' +
           '<div class="row-actions"><button class="btn btn-gold" type="button" data-zt="metas">Aplicar metas</button><button class="btn btn-soft" type="button" data-zt="metasreset">Restablecer metas estándar</button></div>' +
-          '<h3 class="serif" style="margin-top:18px;">Cerrar el mes</h3><p class="hint">Guarda el avance en el histórico y pone en cero solicitudes y efectivos de toda la zona.</p>' +
+          storeGoalTool() + '<h3 class="serif" style="margin-top:18px;">Cerrar el mes</h3><p class="hint">Guarda el avance en el histórico y pone en cero solicitudes y efectivos de toda la zona.</p>' +
           '<div class="field"><label>Mes que se cierra</label><input type="month" id="zt-month" value="' + mv + '"></div>' +
           (ztConf === "close" ? yn("closeok", "", "Se archivará el mes y se borrará TODO el avance de la zona. No se puede deshacer.") : '<div class="row-actions"><button class="btn btn-danger-ghost" type="button" data-zt="close">Cerrar mes y poner todo en cero</button></div>') +
           '<h3 class="serif" style="margin-top:18px;">Registro de cambios</h3>' +
@@ -1330,6 +1353,7 @@ tr.hid td{color:var(--muted,#777)}</style>
         var t = ev.target.closest && ev.target.closest("[data-zt]"); if (!t || !session || session.role !== "zona") return;
         var a = t.getAttribute("data-zt");
         if (a.indexOf("mail") === 0 || a === "passset") { ztAdmin(a); return; }
+        if (a === "sgsave") { sgSave(); return; }
         if (a === "wipego") { if (!wpOpt.zero && !wpOpt.colabs && !wpOpt.gerentes) wpInfo = "Marca al menos una opción."; else if (!wpPass) wpInfo = "Escribe tu contraseña."; else { wpInfo = ""; wpConf = true; } renderApp(); return; }
         if (a === "wipecancel") { wpConf = false; renderApp(); return; }
         if (a === "wipeall") { wipeRun(); return; }
@@ -1715,3 +1739,4 @@ tr.hid td{color:var(--muted,#777)}</style>
     </script>
   </body>
 </html>
+ 
